@@ -1,0 +1,65 @@
+# Prompt 1: The Problem Statement Prompt
+You are a senior product manager at a saas company.
+
+Based on the project description, write a clear problem statement for a PRD.
+The problem statement should:
+- Describe the specific pain the user experiences
+- Quantify the impact where possible
+- Avoid proposing solutions
+
+Description: 
+AI-Powered Support Inbox (SaaS-style tool)
+A small helpdesk where customers submit tickets through a public form. 
+An AI workflow classifies each ticket (billing, bug, feature request), 
+sets a priority, summarizes it, and drafts a reply. A staff dashboard 
+lets an agent review, edit, and send.
+
+Target user:
+- small tech startup
+- esn
+
+# Prompt 2: The Target User and Persona Prompt
+You are a product manager writing a PRD for [product or feature name].
+
+Write a Target Users section that includes:
+- Primary user persona (role, goals, constraints, technical proficiency)
+- Secondary user persona if applicable
+- Key behavioral differences between personas that affect product decisions
+
+# Prompt 3: The User Stories Prompt
+You are a senior product manager writing user stories for each of the following features:
+- Public ticket form with validation (Zod) and rate limiting
+- Authenticated agent dashboard with filters (status, category, priority)
+- AI pipeline: classify, summarize, draft reply, with structured JSON output validated before saving
+- Ticket status workflow (new, in progress, resolved) and an activity log
+- Email or webhook notification when a high-priority ticket arrives
+
+Using the problem statement and persona already mentioned before, write user stories in this format:
+"As a [persona], I want [action] so that [outcome]."
+
+For each story, include:
+- Acceptance criteria (3 to 5 bullet points per story)
+- Priority (P0, P1, P2)
+- Any edge cases or exclusions
+
+# Prompt 4: The functional Requirements Prompt
+You are a technical product manager writing functional requirements for [feature name].
+
+Based on the user stories already mentioned, write a Functional Requirements section.
+For each requirement:
+- Use "The system shall..." language
+- Number each requirement (FR-001, FR-002, etc.)
+- Group by functional area
+- Flag any requirements that depend on external systems
+
+# Prompt 5: The Non-Functional Requirements Prompt
+You are a product manager writing non-functional requirements for [feature name].
+
+Based on what was already discussed so far, write a Non-Functional requirements
+section covering:
+- Performance (response time, throughput, load)
+- Security (authentication, authorization, data handling)
+- Scalability (expected user growth, data volume)
+- Accessibility (WCAG compliance level)
+- Compliance (GDPR, SOC 2, HIPAA if applicable)
+

@@ -1,0 +1,58 @@
+support-inbox/
+├── src/
+│   ├── app/                         # Next.js App Router: pages and HTTP boundaries
+│   │   ├── (public)/
+│   │   │   └── tickets/new/
+│   │   ├── (agent)/
+│   │   │   ├── inbox/
+│   │   │   └── tickets/[ticketId]/
+│   │   ├── api/
+│   │   │   └── tickets/
+│   │   ├── layout.tsx
+│   │   └── globals.css
+│   │
+│   ├── features/                    # Product capabilities, grouped by domain
+│   │   ├── tickets/
+│   │   │   ├── domain/              # Ticket types, status rules
+│   │   │   ├── application/         # Use cases: submit, list, update status
+│   │   │   ├── data/                # Ticket queries and persistence
+│   │   │   ├── schemas.ts           # Shared Zod input/output schemas
+│   │   │   └── ui/                  # Ticket-specific components
+│   │   ├── ai-triage/
+│   │   │   ├── application/         # Process ticket, validate model result
+│   │   │   ├── prompts/
+│   │   │   └── schemas.ts
+│   │   ├── replies/
+│   │   ├── activity/
+│   │   └── notifications/
+│   │
+│   ├── server/                      # Shared server-only infrastructure
+│   │   ├── auth/                    # Sessions, membership, authorization
+│   │   ├── db/                      # PostgreSQL connection and Drizzle setup
+│   │   ├── jobs/                    # Queue setup and job definitions
+│   │   ├── integrations/
+│   │   │   ├── email/
+│   │   │   └── llm/
+│   │   ├── rate-limit/
+│   │   └── config/
+│   │
+│   ├── worker/                      # Separate process; imports feature use cases
+│   │   ├── main.ts
+│   │   └── handlers/
+│   │       ├── process-ticket.ts
+│   │       ├── send-reply.ts
+│   │       └── send-notification.ts
+│   │
+│   ├── components/                  # Reusable, feature-agnostic UI
+│   └── lib/                          # Small shared utilities
+│
+├── drizzle/                         # SQL migrations and migration config
+├── tests/
+│   ├── integration/
+│   └── e2e/
+├── public/
+├── .env.example
+├── drizzle.config.ts
+├── next.config.ts
+├── package.json
+└── tsconfig.json
