@@ -1,4 +1,5 @@
 # Integration Tests
 
-Tests that verify interactions between application components and
-dependencies such as the database or job queue.
+PGlite runs the checked-in migrations and exercises tenant constraints in
+PostgreSQL-compatible storage. Tests cover tenant-scoped reads and rejected
+cross-tenant ticket, reply, AI-run, activity, and outbox relationships.
