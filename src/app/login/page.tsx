@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { signIn } from "@/server/auth/config";
+import { redirect } from "next/navigation";
+import { auth, signIn } from "@/server/auth/config";
 
 export const metadata: Metadata = {
   title: "Sign in | Support Inbox",
@@ -46,7 +47,24 @@ function GitHubIcon() {
   );
 }
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const session = await auth();
+  if (session) {
+    redirect("/inbox");
+  }
+
+  const { error } = await searchParams;
+  const authError =
+    error === "OAuthCallback"
+      ? "GitHub could not complete sign-in. Check the OAuth callback configuration."
+      : error
+        ? "Sign-in could not be completed. Please try again."
+        : null;
+
   return (
     <main className="auth-shell">
       <section className="auth-story" aria-label="About Support Inbox">
@@ -77,7 +95,9 @@ export default function LoginPage() {
                 <div className="preview-status">AI triaged</div>
               </div>
               <div className="preview-ticket">
-                <span className="preview-label">Subscription &amp; billing</span>
+                <span className="preview-label">
+                  Subscription &amp; billing
+                </span>
                 <p>Can we change our plan before the next billing date?</p>
               </div>
               <div className="preview-insight">
@@ -105,6 +125,12 @@ export default function LoginPage() {
             Continue with your team account to open the inbox.
           </p>
 
+          {authError ? (
+            <p className="auth-error" role="alert">
+              {authError}
+            </p>
+          ) : null}
+
           <form action={signInWithGitHub}>
             <button className="github-button" type="submit">
               <GitHubIcon />
@@ -113,7 +139,10 @@ export default function LoginPage() {
           </form>
 
           <p className="auth-help">
-            Need access? <a href="mailto:hello@supportinbox.app">Contact your workspace admin</a>
+            Need access?{" "}
+            <a href="mailto:hello@supportinbox.app">
+              Contact your workspace admin
+            </a>
           </p>
         </div>
 

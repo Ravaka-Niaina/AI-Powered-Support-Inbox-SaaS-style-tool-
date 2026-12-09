@@ -32,6 +32,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     verificationTokensTable: verificationTokens,
   }),
   providers: [GitHub],
+  pages: {
+    signIn: "/login",
+  },
   session: {
     strategy: "database",
     maxAge: 8 * 60 * 60,
