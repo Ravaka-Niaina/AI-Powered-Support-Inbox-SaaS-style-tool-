@@ -177,6 +177,31 @@ export const tickets = pgTable(
     ),
   ],
 );
+0
+export const ticketIdempotency = pgTable(
+  "ticket_idempotency",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "ticket_idempotency_tenant_key_pk",
+      columns: [table.tenantId, table.key],
+    }),
+    foreignKey({
+      name: "ticket_idempotency_tenant_ticket_fk",
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+    }).onDelete("cascade"),
+  ],
+);
 
 export const ticketAiRuns = pgTable(
   "ticket_ai_runs",
