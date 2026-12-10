@@ -5,6 +5,10 @@ const intakeMocks = vi.hoisted(() => ({
   submitTicket: vi.fn(),
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(),
+  listTickets: vi.fn(),
+  updateTicket: vi.fn(),
+  listActivityEvents: vi.fn(),
+  requireTenantMembership: vi.fn(),
 }));
 
 vi.mock("@/features/tickets/application/submit-ticket", () => {
@@ -23,13 +27,35 @@ vi.mock("@/features/tickets/application/submit-ticket", () => {
   };
 });
 
+vi.mock("@/features/tickets/application/manage-tickets", () => ({
+  listTickets: intakeMocks.listTickets,
+  updateTicket: intakeMocks.updateTicket,
+  listActivityEvents: intakeMocks.listActivityEvents,
+}));
+
 vi.mock("@/server/rate-limit/rate-limit", () => ({
   checkRateLimit: intakeMocks.checkRateLimit,
   getClientIp: intakeMocks.getClientIp,
 }));
 
+vi.mock("@/server/db", () => ({ db: {} }));
+
+vi.mock("@/server/auth/authorization", () => {
+  class AuthenticationRequiredError extends Error {}
+  class TenantAccessDeniedError extends Error {}
+  return {
+    AuthenticationRequiredError,
+    TenantAccessDeniedError,
+    requireTenantMembership: intakeMocks.requireTenantMembership,
+  };
+});
+
 import { POST } from "@/app/api/tickets/route";
+import { GET } from "@/app/api/tickets/route";
+import { PATCH as PATCH_TICKET } from "@/app/api/tickets/[ticketId]/route";
+import { GET as GET_ACTIVITY } from "@/app/api/tickets/activity/route";
 import { TenantNotFoundError } from "@/features/tickets/application/submit-ticket";
+import { TenantAccessDeniedError } from "@/server/auth/authorization";
 
 const tenantId = "36a7e5ea-0d87-4eb7-aef3-b2bce33e8a37";
 const validInput = {
@@ -65,6 +91,93 @@ describe("POST /api/tickets", () => {
       retryAfterSeconds: 600,
     });
     intakeMocks.getClientIp.mockReturnValue("198.51.100.10");
+    intakeMocks.listTickets.mockReset().mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      hasMore: false,
+      nextOffset: 0,
+    });
+    intakeMocks.requireTenantMembership.mockReset().mockResolvedValue({
+      tenantId,
+      userId: "agent-1",
+      role: "agent",
+    });
+    intakeMocks.updateTicket.mockReset().mockResolvedValue({
+      id: "a1b2c3d4-e5f6-4789-8123-a1b2c3d4e5f6",
+      status: "in_progress",
+      categoryOverride: null,
+      priorityOverride: null,
+    });
+    intakeMocks.listActivityEvents.mockReset().mockResolvedValue([]);
+  });
+
+  it("authorizes workspace ticket reads and passes valid filters to the query", async () => {
+    const response = await GET(
+      new Request(
+        `https://support.example.com/api/tickets?tenantId=${tenantId}&status=new&category=uncategorized&priority=urgent&search=invoice&limit=10&offset=20`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(intakeMocks.requireTenantMembership).toHaveBeenCalledWith(tenantId);
+    expect(intakeMocks.listTickets).toHaveBeenCalledWith(tenantId, {
+      status: "new",
+      category: "uncategorized",
+      priority: "urgent",
+      search: "invoice",
+      limit: 10,
+      offset: 20,
+    });
+  });
+
+  it("rejects invalid filters before querying tickets", async () => {
+    const response = await GET(
+      new Request(
+        `https://support.example.com/api/tickets?tenantId=${tenantId}&status=closed`,
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(intakeMocks.listTickets).not.toHaveBeenCalled();
+    expect(intakeMocks.requireTenantMembership).not.toHaveBeenCalled();
+  });
+
+  it("persists authorized workflow changes through the ticket mutation endpoint", async () => {
+    const ticketId = "a1b2c3d4-e5f6-4789-8123-a1b2c3d4e5f6";
+    const response = await PATCH_TICKET(
+      new Request(`https://support.example.com/api/tickets/${ticketId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tenantId,
+          changes: { status: "in_progress", categoryOverride: "billing" },
+        }),
+      }),
+      { params: Promise.resolve({ ticketId }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(intakeMocks.requireTenantMembership).toHaveBeenCalledWith(tenantId);
+    expect(intakeMocks.updateTicket).toHaveBeenCalledWith(
+      tenantId,
+      ticketId,
+      "agent-1",
+      { status: "in_progress", categoryOverride: "billing" },
+    );
+  });
+
+  it("does not expose activity to users outside the workspace", async () => {
+    intakeMocks.requireTenantMembership.mockRejectedValueOnce(
+      new TenantAccessDeniedError(),
+    );
+    const response = await GET_ACTIVITY(
+      new Request(
+        `https://support.example.com/api/tickets/activity?tenantId=${tenantId}`,
+      ),
+    );
+
+    expect(response.status).toBe(403);
+    expect(intakeMocks.listActivityEvents).not.toHaveBeenCalled();
   });
 
   it("returns 400 for malformed JSON", async () => {

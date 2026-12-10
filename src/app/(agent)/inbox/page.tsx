@@ -85,6 +85,7 @@ export default async function InboxPage({
   if (selectedWorkspace) {
     return (
       <InboxDashboard
+        tenantId={selectedWorkspace.id}
         workspaceName={selectedWorkspace.name}
         workspaceSlug={selectedWorkspace.slug}
         agentName={session.user.name ?? "Support agent"}

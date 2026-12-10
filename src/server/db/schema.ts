@@ -162,6 +162,8 @@ export const tickets = pgTable(
     status: ticketStatus("status").default("new").notNull(),
     category: ticketCategory("category"),
     priority: ticketPriority("priority"),
+    categoryOverride: ticketCategory("category_override"),
+    priorityOverride: ticketPriority("priority_override"),
     needsManualTriage: boolean("needs_manual_triage").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

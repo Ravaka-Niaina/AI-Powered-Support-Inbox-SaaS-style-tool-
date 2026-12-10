@@ -36,6 +36,13 @@
       "when": 1796906831661,
       "tag": "0004_ticket_ai_worker",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796908070435,
+      "tag": "0005_agent_ticket_overrides",
+      "breakpoints": true
     }
   ]
 }

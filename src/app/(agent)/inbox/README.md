@@ -1,10 +1,12 @@
 # Agent Inbox
 
-The authenticated inbox checks workspace membership before displaying its
-dashboard. The dashboard is currently a UI preview with sample ticket and
-delivery data; its filters and workflow controls update local presentation
-state only and do not process jobs, persist ticket changes, or send messages.
+The authenticated workspace inbox loads persisted tickets and AI triage results
+through tenant-authorized ticket endpoints. Search, status/category/priority
+filters (including uncategorized), pagination, and filter state in the URL are
+available to workspace agents.
 
-The preview includes the ticket queue, status/category/priority filters,
-AI-triage schema and retry states, agent overrides, manual triage, approved
-reply flow, notification delivery state, and an append-only activity log.
+Agents can change ticket status and set or clear category and priority
+overrides. Each change is written with its before/after values and actor to the
+append-only activity event table. The dashboard shows ticket and workspace
+activity directly from that table. Reply sending and notification delivery
+remain separate integrations and are not represented as working controls here.

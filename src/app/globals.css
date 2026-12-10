@@ -3644,3 +3644,328 @@ input {
     flex-direction: column;
   }
 }
+
+.inbox-dashboard-grid {
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
+}
+
+.dashboard-shell .sidebar-bottom {
+  gap: 12px;
+}
+
+.sidebar-bottom form {
+  width: 100%;
+}
+
+.dashboard-shell .sidebar-settings {
+  justify-content: flex-start;
+}
+
+.dashboard-shell .dashboard-date {
+  margin: 0 0 7px;
+  color: #a0a7b1;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.dashboard-shell .ticket-filters select {
+  max-width: 100%;
+}
+
+.dashboard-shell .queue-result-line button:disabled {
+  color: #a0a7b1;
+  cursor: not-allowed;
+}
+
+.ticket-loading,
+.dashboard-error {
+  margin: 14px;
+  color: #7d8797;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dashboard-error {
+  border: 1px solid #f0c5bc;
+  border-radius: 7px;
+  padding: 9px 11px;
+  color: #9c4434;
+  background: #fff7f5;
+}
+
+.dashboard-shell .ticket-list-item {
+  min-width: 0;
+}
+
+.dashboard-shell .ticket-subject {
+  white-space: normal;
+}
+
+.dashboard-shell .ticket-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.dashboard-shell .ticket-tag-row {
+  flex-wrap: wrap;
+}
+
+.dashboard-shell .ticket-tag-row .status-badge {
+  margin-left: auto;
+}
+
+.priority-normal {
+  color: #8a743e;
+  background: #fbf5e8;
+}
+
+.priority-none {
+  color: #858e9d;
+  background: #f0f2f5;
+}
+
+.ticket-review-indicator {
+  display: inline-flex;
+  margin-top: 7px;
+  color: #ad8045;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.load-more-button {
+  display: block;
+  width: calc(100% - 24px);
+  min-height: 34px;
+  margin: 10px 12px;
+  border: 1px solid #e6e9ee;
+  border-radius: 7px;
+  color: #59667b;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.load-more-button:hover:not(:disabled) {
+  border-color: #e6a18f;
+  color: #c7614d;
+}
+
+.load-more-button:disabled {
+  color: #9ba2ad;
+  cursor: wait;
+}
+
+.ticket-detail-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ticket-detail-panel > .event-card {
+  margin-top: 12px;
+}
+
+.dashboard-shell .detail-customer-copy a {
+  color: #8992a0;
+  font-size: 9px;
+  text-decoration: none;
+}
+
+.dashboard-shell .detail-customer-copy a:hover {
+  color: #c7614d;
+  text-decoration: underline;
+}
+
+.dashboard-shell .detail-customer-row > time {
+  margin-left: auto;
+}
+
+.dashboard-shell .detail-subject-block h2 {
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.dashboard-shell .customer-message {
+  margin-bottom: 12px;
+}
+
+.dashboard-shell .customer-message > p {
+  white-space: pre-wrap;
+}
+
+.dashboard-shell .ai-triage-card {
+  padding: 12px;
+}
+
+.dashboard-shell .ai-triage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dashboard-shell .ai-triage-header > strong {
+  color: #68597b;
+  font-size: 11px;
+}
+
+.dashboard-shell .ai-triage-header > span {
+  color: #878e9d;
+  font-size: 9px;
+}
+
+.dashboard-shell .ai-summary p {
+  font-size: 11px;
+}
+
+.dashboard-shell .ai-controls select {
+  min-height: 34px;
+  font-size: 10px;
+}
+
+.dashboard-shell .ai-controls label > span {
+  font-size: 8px;
+}
+
+.dashboard-shell .workflow-card {
+  margin-top: 12px;
+  box-shadow: none;
+}
+
+.dashboard-shell .side-card-heading h3 {
+  font-size: 11px;
+}
+
+.dashboard-shell .status-workflow-track {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dashboard-shell .workflow-step {
+  justify-content: center;
+  min-height: 34px;
+  border: 1px solid #e7e9ed;
+  border-radius: 6px;
+  padding: 0 6px;
+  color: #788294;
+  font-size: 9px;
+  text-align: center;
+}
+
+.dashboard-shell .workflow-step-current {
+  border-color: #e7aa9c;
+  color: #bd5c49;
+  background: #fff5f2;
+  font-weight: 750;
+}
+
+.dashboard-shell .event-card {
+  box-shadow: none;
+}
+
+.dashboard-shell .mini-activity-list strong {
+  font-size: 9px;
+}
+
+.dashboard-shell .mini-activity-list small {
+  font-size: 8px;
+}
+
+.dashboard-shell .wide-view-panel {
+  min-height: 360px;
+  padding: 20px;
+}
+
+.dashboard-shell .wide-view-toolbar h2 {
+  margin: 0 0 6px;
+  color: #39465b;
+  font-size: 15px;
+}
+
+.dashboard-shell .wide-view-toolbar p {
+  margin: 0;
+  color: #8c95a3;
+  font-size: 11px;
+}
+
+.dashboard-shell .activity-timeline li {
+  min-height: 72px;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.dashboard-shell .activity-event-copy strong {
+  font-size: 11px;
+}
+
+.dashboard-shell .activity-event-copy > span {
+  max-width: 520px;
+  font-size: 10px;
+}
+
+.dashboard-shell .activity-timeline time {
+  font-size: 9px;
+}
+
+.dashboard-shell .append-only-banner {
+  padding: 12px;
+}
+
+.dashboard-shell .append-only-banner strong {
+  font-size: 10px;
+}
+
+.dashboard-shell .append-only-banner small {
+  font-size: 9px;
+}
+
+@media (max-width: 1120px) {
+  .inbox-dashboard-grid {
+    grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .inbox-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-shell .dashboard-title-row {
+    gap: 12px;
+  }
+
+  .dashboard-shell .ticket-filters {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-shell .ticket-filters label {
+    flex: 1 1 30%;
+    min-width: 94px;
+  }
+
+  .dashboard-shell .ticket-filters select {
+    width: 100%;
+  }
+
+  .dashboard-shell .detail-customer-row > time {
+    max-width: 92px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .dashboard-shell .activity-timeline li {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 0;
+  }
+
+  .dashboard-shell .activity-timeline time {
+    max-width: 78px;
+    white-space: normal;
+    text-align: right;
+  }
+}

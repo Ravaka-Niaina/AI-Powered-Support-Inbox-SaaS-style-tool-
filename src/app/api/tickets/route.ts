@@ -7,10 +7,58 @@ import {
   TicketSubmissionError,
 } from "@/features/tickets/application/submit-ticket";
 import {
+  listTickets,
+} from "@/features/tickets/application/manage-tickets";
+import {
   publicTicketIdempotencyKeySchema,
   publicTicketInputSchema,
+  ticketDashboardQuerySchema,
 } from "@/features/tickets/schemas";
+import {
+  AuthenticationRequiredError,
+  requireTenantMembership,
+  TenantAccessDeniedError,
+} from "@/server/auth/authorization";
 import { checkRateLimit, getClientIp } from "@/server/rate-limit/rate-limit";
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const tenantId = url.searchParams.get("tenantId");
+  if (!tenantId) {
+    return Response.json({ error: "A workspace is required." }, { status: 400 });
+  }
+
+  const filters = ticketDashboardQuerySchema.safeParse({
+    status: url.searchParams.get("status") ?? undefined,
+    category: url.searchParams.get("category") ?? undefined,
+    priority: url.searchParams.get("priority") ?? undefined,
+    search: url.searchParams.get("search") ?? undefined,
+    limit: url.searchParams.get("limit") ?? undefined,
+    offset: url.searchParams.get("offset") ?? undefined,
+  });
+  if (!filters.success) {
+    return Response.json(
+      { error: "Invalid ticket filters.", fieldErrors: filters.error.flatten().fieldErrors },
+      { status: 400 },
+    );
+  }
+
+  try {
+    await requireTenantMembership(tenantId);
+  } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return Response.json({ error: error.message }, { status: 401 });
+    }
+    if (error instanceof TenantAccessDeniedError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
+    throw error;
+  }
+
+  return Response.json(await listTickets(tenantId, filters.data), {
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
 
 export async function POST(request: Request) {
   let body: unknown;
