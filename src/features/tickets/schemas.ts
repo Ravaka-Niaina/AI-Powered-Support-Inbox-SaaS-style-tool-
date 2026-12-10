@@ -24,6 +24,7 @@ export const publicTicketInputSchema = z.object({
     .max(5000, "Details must be 5,000 characters or fewer."),
 });
 
+export const publicTicketIdempotencyKeySchema = z.string().trim().min(1).max(255);
 export const submitTicketInputSchema = publicTicketInputSchema;
 export const ticketSubmissionSchema = publicTicketInputSchema;
 export const ticketIntakeSchema = publicTicketInputSchema;

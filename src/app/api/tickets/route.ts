@@ -6,7 +6,10 @@ import {
   TenantNotFoundError,
   TicketSubmissionError,
 } from "@/features/tickets/application/submit-ticket";
-import { publicTicketInputSchema } from "@/features/tickets/schemas";
+import {
+  publicTicketIdempotencyKeySchema,
+  publicTicketInputSchema,
+} from "@/features/tickets/schemas";
 import { checkRateLimit, getClientIp } from "@/server/rate-limit/rate-limit";
 
 export async function POST(request: Request) {
@@ -38,8 +41,8 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const rateLimit = checkRateLimit(
-    `${getClientIp(request)}:${tenantId}`,
+  const rateLimit = await checkRateLimit(
+    `${tenantId}:${getClientIp(request.headers)}`,
   );
   if (!rateLimit.allowed) {
     return Response.json(
@@ -65,11 +68,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const idempotencyKey =
+  const rawIdempotencyKey =
     request.headers.get("Idempotency-Key") ??
     (typeof payload.idempotencyKey === "string"
       ? payload.idempotencyKey
       : undefined);
+  const parsedIdempotencyKey = rawIdempotencyKey?.trim()
+    ? publicTicketIdempotencyKeySchema.safeParse(rawIdempotencyKey)
+    : undefined;
+  if (parsedIdempotencyKey && !parsedIdempotencyKey.success) {
+    return Response.json(
+      { error: "Idempotency key must be 255 characters or fewer." },
+      { status: 400 },
+    );
+  }
+  const idempotencyKey = parsedIdempotencyKey?.success
+    ? parsedIdempotencyKey.data
+    : undefined;
 
   try {
     const result = await submitTicket(parsed.data, idempotencyKey);

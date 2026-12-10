@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const intakeMocks = vi.hoisted(() => ({
   resolveTenantId: vi.fn(),
   submitTicket: vi.fn(),
+  checkRateLimit: vi.fn(),
+  getClientIp: vi.fn(),
 }));
 
 vi.mock("@/features/tickets/application/submit-ticket", () => {
@@ -21,11 +23,13 @@ vi.mock("@/features/tickets/application/submit-ticket", () => {
   };
 });
 
+vi.mock("@/server/rate-limit/rate-limit", () => ({
+  checkRateLimit: intakeMocks.checkRateLimit,
+  getClientIp: intakeMocks.getClientIp,
+}));
+
 import { POST } from "@/app/api/tickets/route";
 import { TenantNotFoundError } from "@/features/tickets/application/submit-ticket";
-import {
-  clearRateLimits,
-} from "@/server/rate-limit/rate-limit";
 
 const tenantId = "36a7e5ea-0d87-4eb7-aef3-b2bce33e8a37";
 const validInput = {
@@ -55,7 +59,12 @@ describe("POST /api/tickets", () => {
       tenantId,
       duplicate: false,
     });
-    clearRateLimits();
+    intakeMocks.checkRateLimit.mockReset().mockResolvedValue({
+      allowed: true,
+      remaining: 4,
+      retryAfterSeconds: 600,
+    });
+    intakeMocks.getClientIp.mockReturnValue("198.51.100.10");
   });
 
   it("returns 400 for malformed JSON", async () => {
@@ -104,6 +113,9 @@ describe("POST /api/tickets", () => {
       validInput,
       "request-key-1",
     );
+    expect(intakeMocks.checkRateLimit).toHaveBeenCalledWith(
+      `${tenantId}:198.51.100.10`,
+    );
   });
 
   it("returns 200 for a repeated idempotent submission", async () => {
@@ -120,18 +132,16 @@ describe("POST /api/tickets", () => {
   });
 
   it("returns 429 after the client exceeds the submission limit", async () => {
-    const requestFromClient = () =>
-      request(validInput, { "x-forwarded-for": "198.51.100.20" });
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      expect((await POST(requestFromClient())).status).toBe(201);
-    }
-
-    const response = await POST(requestFromClient());
+    intakeMocks.checkRateLimit.mockResolvedValueOnce({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 120,
+    });
+    const response = await POST(request(validInput));
 
     expect(response.status).toBe(429);
-    expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
-    expect(intakeMocks.submitTicket).toHaveBeenCalledTimes(5);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(intakeMocks.submitTicket).not.toHaveBeenCalled();
   });
 
   it("returns 404 when the requested workspace is unknown", async () => {

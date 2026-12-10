@@ -7,13 +7,17 @@ const dbMocks = vi.hoisted(() => {
   const select = vi.fn(() => ({ from }));
   const insertValues = vi.fn((_table: unknown, _values: unknown) => undefined);
   const returning = vi.fn();
+  const onConflictDoNothing = vi.fn(() => ({ returning }));
   const insert = vi.fn((table: unknown) => ({
     values: (values: unknown) => {
       insertValues(table, values);
-      return { returning };
+      return { returning, onConflictDoNothing };
     },
     returning,
   }));
+  const updateWhere = vi.fn();
+  const updateSet = vi.fn(() => ({ where: updateWhere }));
+  const update = vi.fn(() => ({ set: updateSet }));
   const transaction = vi.fn();
 
   return {
@@ -22,6 +26,10 @@ const dbMocks = vi.hoisted(() => {
     insert,
     insertValues,
     returning,
+    onConflictDoNothing,
+    updateWhere,
+    updateSet,
+    update,
     transaction,
   };
 });
@@ -59,19 +67,25 @@ describe("submitTicket", () => {
     dbMocks.limit.mockReset();
     dbMocks.insert.mockClear();
     dbMocks.insertValues.mockReset();
-    dbMocks.returning.mockReset().mockResolvedValue([{ id: ticketId }]);
+    dbMocks.returning
+      .mockReset()
+      .mockResolvedValueOnce([{ key: "key-123" }])
+      .mockResolvedValueOnce([{ id: ticketId }]);
+    dbMocks.onConflictDoNothing.mockClear();
+    dbMocks.updateWhere.mockClear();
+    dbMocks.updateSet.mockClear();
+    dbMocks.update.mockClear();
     dbMocks.transaction.mockReset().mockImplementation(
       async (callback: (tx: unknown) => Promise<unknown>) => callback({
         select: dbMocks.select,
         insert: dbMocks.insert,
+        update: dbMocks.update,
       }),
     );
   });
 
   it("creates the ticket, outbox event, activity event, and idempotency record atomically", async () => {
-    dbMocks.limit
-      .mockResolvedValueOnce([{ id: tenantId }])
-      .mockResolvedValueOnce([]);
+    dbMocks.limit.mockResolvedValueOnce([{ id: tenantId }]);
 
     await expect(submitTicket(input, " key-123 ")).resolves.toEqual({
       ticketId,
@@ -81,6 +95,10 @@ describe("submitTicket", () => {
 
     expect(dbMocks.transaction).toHaveBeenCalledOnce();
     expect(dbMocks.insertValues.mock.calls).toEqual([
+      [
+        ticketIdempotency,
+        { tenantId, key: "key-123", ticketId: null },
+      ],
       [
         tickets,
         {
@@ -112,14 +130,16 @@ describe("submitTicket", () => {
           details: { source: "public_intake" },
         },
       ],
-      [
-        ticketIdempotency,
-        { tenantId, key: "key-123", ticketId },
-      ],
     ]);
+    expect(dbMocks.onConflictDoNothing).toHaveBeenCalledWith({
+      target: [ticketIdempotency.tenantId, ticketIdempotency.key],
+    });
+    expect(dbMocks.updateSet).toHaveBeenCalledWith({ ticketId });
+    expect(dbMocks.updateWhere).toHaveBeenCalledOnce();
   });
 
   it("returns the original ticket when an idempotency key already exists", async () => {
+    dbMocks.returning.mockReset().mockResolvedValueOnce([]);
     dbMocks.limit
       .mockResolvedValueOnce([{ id: tenantId }])
       .mockResolvedValueOnce([{ ticketId }]);
@@ -130,7 +150,13 @@ describe("submitTicket", () => {
       duplicate: true,
     });
 
-    expect(dbMocks.insert).not.toHaveBeenCalled();
+    expect(dbMocks.insertValues.mock.calls).toEqual([
+      [
+        ticketIdempotency,
+        { tenantId, key: "key-123", ticketId: null },
+      ],
+    ]);
+    expect(dbMocks.update).not.toHaveBeenCalled();
   });
 
   it("rejects submissions for a workspace that does not exist", async () => {

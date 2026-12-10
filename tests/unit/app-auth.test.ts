@@ -6,10 +6,23 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const dbMocks = vi.hoisted(() => {
+  const where = vi.fn();
+  const innerJoin = vi.fn(() => ({ where }));
+  const from = vi.fn(() => ({ innerJoin }));
+  const select = vi.fn(() => ({ from }));
+
+  return { where, select };
+});
+
 vi.mock("@/server/auth/config", () => ({
   auth: vi.fn(),
   signIn: vi.fn(),
   signOut: vi.fn(),
+}));
+
+vi.mock("@/server/db", () => ({
+  db: { select: dbMocks.select },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -96,6 +109,7 @@ describe("login page", () => {
     mockSignIn.mockReset();
     mockSignOut.mockReset();
     mockRedirect.mockClear();
+    dbMocks.where.mockReset().mockResolvedValue([]);
   });
 
   it("shows GitHub sign-in for unauthenticated visitors", async () => {
@@ -200,5 +214,42 @@ describe("inbox page", () => {
     const page = await InboxPage();
 
     expect(findTextElement(page, "h1", "Your inbox")).toBeDefined();
+  });
+
+  it("offers workspace setup when the user has no memberships", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1", name: "Ada Lovelace" },
+    } as never);
+
+    const page = await InboxPage();
+
+    expect(findTextElement(page, "button", "Create workspace")).toBeDefined();
+    expect(
+      findElement(
+        page,
+        (element) =>
+          element.type === "input" &&
+          (element.props as { name?: string }).name === "workspaceName",
+      ),
+    ).toBeDefined();
+  });
+
+  it("links each workspace to its tenant-specific ticket form", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1", name: "Ada Lovelace" },
+    } as never);
+    dbMocks.where.mockResolvedValueOnce([
+      { id: "tenant-1", name: "Acme Support", slug: "acme-support" },
+    ]);
+
+    const page = await InboxPage();
+    const link = findElement(
+      page,
+      (element) =>
+        (element as ReactElement<{ href?: string }>).props.href ===
+        "/tickets/new?tenantSlug=acme-support",
+    );
+
+    expect(link).toBeDefined();
   });
 });

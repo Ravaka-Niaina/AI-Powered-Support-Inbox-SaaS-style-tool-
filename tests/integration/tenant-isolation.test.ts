@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -81,6 +81,79 @@ describe("tenant isolation", () => {
       { id: ticketAId, tenantId: tenantAId },
     ]);
     expect(tenantBTickets).toEqual([]);
+  });
+
+  it("reserves each idempotency key once and allows reservation completion", async () => {
+    const key = "public-intake-request-1";
+    const [reservation] = await db
+      .insert(schema.ticketIdempotency)
+      .values({ tenantId: tenantAId, key, ticketId: null })
+      .onConflictDoNothing({
+        target: [
+          schema.ticketIdempotency.tenantId,
+          schema.ticketIdempotency.key,
+        ],
+      })
+      .returning({ key: schema.ticketIdempotency.key });
+    const duplicateReservation = await db
+      .insert(schema.ticketIdempotency)
+      .values({ tenantId: tenantAId, key, ticketId: null })
+      .onConflictDoNothing({
+        target: [
+          schema.ticketIdempotency.tenantId,
+          schema.ticketIdempotency.key,
+        ],
+      })
+      .returning({ key: schema.ticketIdempotency.key });
+
+    await db
+      .update(schema.ticketIdempotency)
+      .set({ ticketId: ticketAId })
+      .where(
+        and(
+          eq(schema.ticketIdempotency.tenantId, tenantAId),
+          eq(schema.ticketIdempotency.key, key),
+        ),
+      );
+
+    const [completedReservation] = await db
+      .select({ ticketId: schema.ticketIdempotency.ticketId })
+      .from(schema.ticketIdempotency)
+      .where(
+        and(
+          eq(schema.ticketIdempotency.tenantId, tenantAId),
+          eq(schema.ticketIdempotency.key, key),
+        ),
+      );
+
+    expect(reservation).toEqual({ key });
+    expect(duplicateReservation).toEqual([]);
+    expect(completedReservation).toEqual({ ticketId: ticketAId });
+  });
+
+  it("persists public intake rate-limit buckets", async () => {
+    const key = "hashed-client-key";
+    const incrementBucket = () =>
+      db
+        .insert(schema.publicIntakeRateLimits)
+        .values({
+          key,
+          count: 1,
+          windowEndsAt: sql`now() + (60000 * interval '1 millisecond')`,
+        })
+        .onConflictDoUpdate({
+          target: schema.publicIntakeRateLimits.key,
+          set: {
+            count: sql`CASE WHEN ${schema.publicIntakeRateLimits.windowEndsAt} <= now() THEN 1 ELSE LEAST(${schema.publicIntakeRateLimits.count} + 1, 6) END`,
+            windowEndsAt: sql`CASE WHEN ${schema.publicIntakeRateLimits.windowEndsAt} <= now() THEN now() + (60000 * interval '1 millisecond') ELSE ${schema.publicIntakeRateLimits.windowEndsAt} END`,
+          },
+        })
+        .returning({
+          count: schema.publicIntakeRateLimits.count,
+        });
+
+    await expect(incrementBucket()).resolves.toEqual([{ count: 1 }]);
+    await expect(incrementBucket()).resolves.toEqual([{ count: 2 }]);
   });
 
   it("rejects an AI run for a ticket owned by another tenant", async () => {

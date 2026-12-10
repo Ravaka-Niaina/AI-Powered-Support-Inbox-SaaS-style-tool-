@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import {
+  publicTicketIdempotencyKeySchema,
   publicTicketInputSchema,
   type PublicTicketInput,
 } from "@/features/tickets/schemas";
@@ -62,7 +63,10 @@ export async function submitTicket(
   idempotencyKey?: string,
 ): Promise<SubmitTicketResult> {
   const parsed = publicTicketInputSchema.parse(input);
-  const normalizedKey = idempotencyKey?.trim() || null;
+  const rawKey = idempotencyKey?.trim() || null;
+  const normalizedKey = rawKey
+    ? publicTicketIdempotencyKeySchema.parse(rawKey)
+    : null;
 
   return db.transaction(async (tx) => {
     const [tenant] = await tx
@@ -76,19 +80,40 @@ export async function submitTicket(
     }
 
     if (normalizedKey) {
-      const [existing] = await tx
-        .select({ ticketId: ticketIdempotency.ticketId })
-        .from(ticketIdempotency)
-        .where(
-          and(
-            eq(ticketIdempotency.tenantId, tenant.id),
-            eq(ticketIdempotency.key, normalizedKey),
-          ),
-        )
-        .limit(1);
+      const [reservation] = await tx
+        .insert(ticketIdempotency)
+        .values({
+          tenantId: tenant.id,
+          key: normalizedKey,
+          ticketId: null,
+        })
+        .onConflictDoNothing({
+          target: [ticketIdempotency.tenantId, ticketIdempotency.key],
+        })
+        .returning({ key: ticketIdempotency.key });
 
-      if (existing) {
-        return { ticketId: existing.ticketId, tenantId: tenant.id, duplicate: true };
+      if (!reservation) {
+        const [existing] = await tx
+          .select({ ticketId: ticketIdempotency.ticketId })
+          .from(ticketIdempotency)
+          .where(
+            and(
+              eq(ticketIdempotency.tenantId, tenant.id),
+              eq(ticketIdempotency.key, normalizedKey),
+            ),
+          )
+          .limit(1);
+
+        if (!existing?.ticketId) {
+          throw new TicketSubmissionError(
+            "The idempotent submission could not be completed.",
+          );
+        }
+        return {
+          ticketId: existing.ticketId,
+          tenantId: tenant.id,
+          duplicate: true,
+        };
       }
     }
 
@@ -120,11 +145,15 @@ export async function submitTicket(
     });
 
     if (normalizedKey) {
-      await tx.insert(ticketIdempotency).values({
-        tenantId: tenant.id,
-        key: normalizedKey,
-        ticketId: ticket.id,
-      });
+      await tx
+        .update(ticketIdempotency)
+        .set({ ticketId: ticket.id })
+        .where(
+          and(
+            eq(ticketIdempotency.tenantId, tenant.id),
+            eq(ticketIdempotency.key, normalizedKey),
+          ),
+        );
     }
 
     return { ticketId: ticket.id, tenantId: tenant.id, duplicate: false };

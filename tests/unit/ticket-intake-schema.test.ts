@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { publicTicketInputSchema } from "@/features/tickets/schemas";
+import {
+  publicTicketIdempotencyKeySchema,
+  publicTicketInputSchema,
+} from "@/features/tickets/schemas";
 
 const validInput = {
   tenantId: "36a7e5ea-0d87-4eb7-aef3-b2bce33e8a37",
@@ -39,7 +42,27 @@ describe("publicTicketInputSchema", () => {
   });
 
   it("rejects missing required fields", () => {
-    expect(publicTicketInputSchema.safeParse({ tenantId: validInput.tenantId }).success)
-      .toBe(false);
+    expect(
+      publicTicketInputSchema.safeParse({
+        tenantId: validInput.tenantId,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("publicTicketIdempotencyKeySchema", () => {
+  it("accepts bounded keys and trims whitespace", () => {
+    expect(publicTicketIdempotencyKeySchema.parse(" request-123 ")).toBe(
+      "request-123",
+    );
+  });
+
+  it("rejects empty or oversized keys", () => {
+    expect(publicTicketIdempotencyKeySchema.safeParse("  ").success).toBe(
+      false,
+    );
+    expect(
+      publicTicketIdempotencyKeySchema.safeParse("x".repeat(256)).success,
+    ).toBe(false);
   });
 });

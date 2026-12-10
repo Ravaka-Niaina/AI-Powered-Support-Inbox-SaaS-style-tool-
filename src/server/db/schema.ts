@@ -185,7 +185,7 @@ export const ticketIdempotency = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
-    ticketId: uuid("ticket_id").notNull(),
+    ticketId: uuid("ticket_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -201,6 +201,16 @@ export const ticketIdempotency = pgTable(
       foreignColumns: [tickets.tenantId, tickets.id],
     }).onDelete("cascade"),
   ],
+);
+
+export const publicIntakeRateLimits = pgTable(
+  "public_intake_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    windowEndsAt: timestamp("window_ends_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("public_intake_rate_limits_window_ends_idx").on(table.windowEndsAt)],
 );
 
 export const ticketAiRuns = pgTable(
