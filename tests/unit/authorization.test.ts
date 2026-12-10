@@ -19,7 +19,9 @@ vi.mock("@/server/db", () => ({
 import { auth } from "@/server/auth/config";
 import {
   AuthenticationRequiredError,
+  requireTenantAdmin,
   requireTenantMembership,
+  TenantAdminRequiredError,
   TenantAccessDeniedError,
 } from "@/server/auth/authorization";
 
@@ -72,6 +74,30 @@ describe("requireTenantMembership", () => {
       userId: "user-1",
       tenantId,
       role: "agent",
+    });
+  });
+
+  it("rejects an agent when administrator access is required", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1" },
+    } as never);
+    dbMocks.limit.mockResolvedValueOnce([{ tenantId, role: "agent" }]);
+
+    await expect(requireTenantAdmin(tenantId)).rejects.toBeInstanceOf(
+      TenantAdminRequiredError,
+    );
+  });
+
+  it("returns the principal for an administrator", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1" },
+    } as never);
+    dbMocks.limit.mockResolvedValueOnce([{ tenantId, role: "admin" }]);
+
+    await expect(requireTenantAdmin(tenantId)).resolves.toEqual({
+      userId: "user-1",
+      tenantId,
+      role: "admin",
     });
   });
 });

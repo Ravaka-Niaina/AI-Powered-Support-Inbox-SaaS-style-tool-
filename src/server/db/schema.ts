@@ -14,7 +14,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const memberRole = pgEnum("member_role", ["agent"]);
+export const memberRole = pgEnum("member_role", ["agent", "admin"]);
+export type MemberRole = (typeof memberRole.enumValues)[number];
 export const ticketStatus = pgEnum("ticket_status", [
   "new",
   "in_progress",

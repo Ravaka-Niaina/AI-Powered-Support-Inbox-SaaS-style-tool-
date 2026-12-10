@@ -10,14 +10,23 @@ Configure `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, and
 `http://localhost:3000/api/auth/callback/github` for local development and the
 equivalent HTTPS URL for deployment.
 
-Authentication does not create tenant membership. Provision a tenant and add a
-membership through a trusted administrative process before an agent can access
-its data. This prevents a newly authenticated but unprovisioned account from
-gaining access by choosing a tenant ID.
+Authentication does not create tenant membership. Creating a workspace grants
+its creator the administrator role; existing workspaces promote their earliest
+member to administrator when the role migration is applied. Administrators can
+provision existing GitHub accounts from the workspace's Manage team page. An
+agent must sign in once before an administrator can add that account. Signing
+in alone never grants access to a workspace.
+
+Use `requireTenantAdmin(tenantId)` for team-management operations. It verifies
+the current session and administrator membership on the server; hiding the
+Manage team link is only a user-interface affordance, not an authorization
+check.
 
 Every protected server action, route handler, or data operation must call
 `requireTenantMembership(tenantId)` and use the returned `tenantId` in every
 tenant-owned query. It throws `AuthenticationRequiredError` when there is no
 valid session and `TenantAccessDeniedError` when the user is not a member.
-Convert those errors to an HTTP 401/403 or a sign-in redirect at the relevant
-server boundary; do not rely on hidden UI controls for authorization.
+`requireTenantAdmin(tenantId)` additionally throws `TenantAdminRequiredError`
+for agent members. Convert those errors to an HTTP 401/403 or a sign-in
+redirect at the relevant server boundary; do not rely on hidden UI controls
+for authorization.

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ const tenantAId = "11111111-1111-4111-8111-111111111111";
 const tenantBId = "22222222-2222-4222-8222-222222222222";
 const userAId = "github-user-a";
 const userBId = "github-user-b";
+const legacyTenantId = "33333333-3333-4333-8333-333333333333";
 const ticketAId = "aaaaaaaA-aaaa-4aaa-8aaa-aaaaaaaaaaaa".replace(
   "A",
   "a",
@@ -29,6 +30,19 @@ async function applyMigrations() {
   ) as { entries: Array<{ tag: string }> };
 
   for (const entry of journal.entries) {
+    if (entry.tag === "0006_deep_jean_grey") {
+      await client.exec(`
+        INSERT INTO tenants (id, name, slug)
+        VALUES ('${legacyTenantId}', 'Legacy workspace', 'legacy-workspace');
+        INSERT INTO users (id, name, email) VALUES
+          ('legacy-owner', 'Legacy Owner', 'legacy-owner@example.com'),
+          ('legacy-agent', 'Legacy Agent', 'legacy-agent@example.com');
+        INSERT INTO memberships (tenant_id, user_id, role, created_at) VALUES
+          ('${legacyTenantId}', 'legacy-agent', 'agent', '2026-01-02T00:00:00Z'),
+          ('${legacyTenantId}', 'legacy-owner', 'agent', '2026-01-01T00:00:00Z');
+      `);
+    }
+
     const file = `${entry.tag}.sql`;
     const sql = await fs.readFile(path.join(drizzleDirectory, file), "utf8");
     await client.exec(sql.replaceAll("--> statement-breakpoint", ""));
@@ -62,6 +76,22 @@ describe("tenant isolation", () => {
       body: "A private customer report",
       status: "new",
     });
+  });
+
+  it("promotes the earliest member of each existing workspace to admin", async () => {
+    const legacyMemberships = await db
+      .select({
+        userId: schema.memberships.userId,
+        role: schema.memberships.role,
+      })
+      .from(schema.memberships)
+      .where(eq(schema.memberships.tenantId, legacyTenantId))
+      .orderBy(asc(schema.memberships.createdAt));
+
+    expect(legacyMemberships).toEqual([
+      { userId: "legacy-owner", role: "admin" },
+      { userId: "legacy-agent", role: "agent" },
+    ]);
   });
 
   it("only reads tickets belonging to the requested tenant", async () => {

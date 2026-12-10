@@ -426,8 +426,167 @@ input {
   background: #fff;
 }
 
+.team-page {
+  min-height: 100vh;
+  padding: 64px 24px;
+  background: #f6f7f9;
+}
+
+.team-card {
+  width: min(680px, 100%);
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 32px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(22, 34, 56, 0.06);
+}
+
+.team-card h1 {
+  margin: 8px 0;
+  font-size: 32px;
+}
+
+.team-card > p:not(.dashboard-date, .team-status) {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.team-back-link {
+  display: inline-block;
+  margin-bottom: 32px;
+  color: #a64d3b;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.team-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.team-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-form input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.team-form .primary-button,
+.team-card > .primary-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 16px;
+  color: #fff;
+  background: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.team-form .primary-button:hover,
+.team-card > .primary-button:hover {
+  background: var(--accent-dark);
+}
+
+.team-status {
+  border-radius: 8px;
+  padding: 11px 13px;
+  color: #216b4c;
+  background: #edf8f2;
+  font-size: 13px;
+}
+
+.team-status-error {
+  color: #9a3f2e;
+  background: #fff4f1;
+}
+
+.team-members {
+  margin-top: 36px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+
+.team-members h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.team-members ul {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #f0f1f3;
+  padding: 12px 0;
+}
+
+.team-members li > span:first-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.team-members strong {
+  font-size: 13px;
+}
+
+.team-members small,
+.team-role {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.team-members small {
+  overflow-wrap: anywhere;
+}
+
+.team-role {
+  flex: 0 0 auto;
+}
+
 .workspace-error {
   color: #a4382b;
+}
+
+@media (max-width: 540px) {
+  .team-page {
+    padding: 24px 14px;
+  }
+
+  .team-card {
+    padding: 22px 18px;
+  }
+
+  .team-form {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ticket-page {

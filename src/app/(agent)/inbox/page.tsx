@@ -29,7 +29,12 @@ export default async function InboxPage({
   }
 
   const workspaces = await db
-    .select({ id: tenants.id, name: tenants.name, slug: tenants.slug })
+    .select({
+      id: tenants.id,
+      name: tenants.name,
+      slug: tenants.slug,
+      role: memberships.role,
+    })
     .from(memberships)
     .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
     .where(eq(memberships.userId, session.user.id));
@@ -60,6 +65,7 @@ export default async function InboxPage({
         await transaction.insert(memberships).values({
           tenantId: workspace.id,
           userId: currentSession.user.id,
+          role: "admin",
         });
       });
     } catch (error) {
@@ -89,6 +95,7 @@ export default async function InboxPage({
         workspaceName={selectedWorkspace.name}
         workspaceSlug={selectedWorkspace.slug}
         agentName={session.user.name ?? "Support agent"}
+        canManageMembers={selectedWorkspace.role === "admin"}
         signOutAction={signOutAction}
       />
     );

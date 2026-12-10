@@ -10,3 +10,8 @@ overrides. Each change is written with its before/after values and actor to the
 append-only activity event table. The dashboard shows ticket and workspace
 activity directly from that table. Reply sending and notification delivery
 remain separate integrations and are not represented as working controls here.
+
+Workspace administrators can open Manage team to provision an agent account
+that has signed in with GitHub at least once. The server verifies the
+administrator membership before adding the agent; sign-in alone never grants
+workspace access.

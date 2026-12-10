@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { auth } from "./config";
 import { db } from "@/server/db";
-import { memberships } from "@/server/db/schema";
+import { memberships, type MemberRole } from "@/server/db/schema";
 
 const tenantIdSchema = z.string().uuid();
 
@@ -23,10 +23,17 @@ export class TenantAccessDeniedError extends Error {
   }
 }
 
+export class TenantAdminRequiredError extends Error {
+  constructor() {
+    super("Workspace administrator access is required.");
+    this.name = "TenantAdminRequiredError";
+  }
+}
+
 export interface TenantPrincipal {
   userId: string;
   tenantId: string;
-  role: "agent";
+  role: MemberRole;
 }
 
 export async function requireTenantMembership(
@@ -67,4 +74,14 @@ export async function requireTenantMembership(
     tenantId: membership.tenantId,
     role: membership.role,
   };
+}
+
+export async function requireTenantAdmin(
+  requestedTenantId: string,
+): Promise<TenantPrincipal> {
+  const principal = await requireTenantMembership(requestedTenantId);
+  if (principal.role !== "admin") {
+    throw new TenantAdminRequiredError();
+  }
+  return principal;
 }

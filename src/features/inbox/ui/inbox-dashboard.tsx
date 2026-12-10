@@ -97,12 +97,14 @@ export default function InboxDashboard({
   workspaceName,
   workspaceSlug,
   agentName,
+  canManageMembers,
   signOutAction,
 }: {
   tenantId: string;
   workspaceName: string;
   workspaceSlug: string;
   agentName: string;
+  canManageMembers: boolean;
   signOutAction: () => Promise<void>;
 }) {
   const [activeView, setActiveView] = useState<DashboardView>("inbox");
@@ -365,6 +367,14 @@ export default function InboxDashboard({
             <strong>{activeView === "inbox" ? "Inbox" : "Activity log"}</strong>
           </div>
           <div className="dashboard-top-actions">
+            {canManageMembers ? (
+              <Link
+                className="intake-preview-link"
+                href={`/inbox/team?tenantSlug=${encodeURIComponent(workspaceSlug)}`}
+              >
+                Manage team
+              </Link>
+            ) : null}
             <Link
               className="intake-preview-link"
               href={`/tickets/new?tenantSlug=${encodeURIComponent(workspaceSlug)}`}
