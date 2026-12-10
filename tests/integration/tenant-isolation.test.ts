@@ -21,11 +21,15 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 
 async function applyMigrations() {
   const drizzleDirectory = path.resolve(process.cwd(), "drizzle");
-  const migrationFiles = (await fs.readdir(drizzleDirectory))
-    .filter((file) => /^\d+.+\.sql$/.test(file))
-    .sort();
+  const journal = JSON.parse(
+    await fs.readFile(
+      path.join(drizzleDirectory, "meta", "_journal.json"),
+      "utf8",
+    ),
+  ) as { entries: Array<{ tag: string }> };
 
-  for (const file of migrationFiles) {
+  for (const entry of journal.entries) {
+    const file = `${entry.tag}.sql`;
     const sql = await fs.readFile(path.join(drizzleDirectory, file), "utf8");
     await client.exec(sql.replaceAll("--> statement-breakpoint", ""));
   }
@@ -200,6 +204,52 @@ describe("tenant isolation", () => {
         status: "pending",
       }),
     ).rejects.toThrow();
+  });
+
+  it("persists failed AI attempts and manual-triage state", async () => {
+    await db.insert(schema.ticketAiRuns).values({
+      tenantId: tenantAId,
+      ticketId: ticketAId,
+      status: "failed",
+      attempts: 3,
+      providerMetadata: { failureCode: "InvalidAiTriageResultError" },
+    });
+    await db
+      .update(schema.tickets)
+      .set({ needsManualTriage: true })
+      .where(
+        and(
+          eq(schema.tickets.tenantId, tenantAId),
+          eq(schema.tickets.id, ticketAId),
+        ),
+      );
+
+    const [ticket] = await db
+      .select({
+        needsManualTriage: schema.tickets.needsManualTriage,
+      })
+      .from(schema.tickets)
+      .where(
+        and(
+          eq(schema.tickets.tenantId, tenantAId),
+          eq(schema.tickets.id, ticketAId),
+        ),
+      );
+    const [aiRun] = await db
+      .select({
+        status: schema.ticketAiRuns.status,
+        attempts: schema.ticketAiRuns.attempts,
+      })
+      .from(schema.ticketAiRuns)
+      .where(
+        and(
+          eq(schema.ticketAiRuns.tenantId, tenantAId),
+          eq(schema.ticketAiRuns.ticketId, ticketAId),
+        ),
+      );
+
+    expect(ticket?.needsManualTriage).toBe(true);
+    expect(aiRun).toEqual({ status: "failed", attempts: 3 });
   });
 
   it("allows a tenant A member to act on tenant A's ticket", async () => {

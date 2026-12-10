@@ -11,6 +11,7 @@ import { db } from "@/server/db";
 import {
   activityEvents,
   outboxEvents,
+  ticketAiRuns,
   tenants,
   ticketIdempotency,
   tickets,
@@ -134,6 +135,11 @@ export async function submitTicket(
       ticketId: ticket.id,
       eventType: "ticket.created",
       payload: { ticketId: ticket.id },
+      status: "pending",
+    });
+    await tx.insert(ticketAiRuns).values({
+      tenantId: tenant.id,
+      ticketId: ticket.id,
       status: "pending",
     });
     await tx.insert(activityEvents).values({

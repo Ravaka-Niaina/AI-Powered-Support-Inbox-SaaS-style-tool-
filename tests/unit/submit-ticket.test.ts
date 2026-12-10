@@ -48,6 +48,7 @@ import {
 import {
   activityEvents,
   outboxEvents,
+  ticketAiRuns,
   ticketIdempotency,
   tickets,
 } from "@/server/db/schema";
@@ -117,6 +118,14 @@ describe("submitTicket", () => {
           ticketId,
           eventType: "ticket.created",
           payload: { ticketId },
+          status: "pending",
+        },
+      ],
+      [
+        ticketAiRuns,
+        {
+          tenantId,
+          ticketId,
           status: "pending",
         },
       ],

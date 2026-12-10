@@ -1,4 +1,5 @@
 import {
+  boolean,
   foreignKey,
   integer,
   index,
@@ -161,6 +162,7 @@ export const tickets = pgTable(
     status: ticketStatus("status").default("new").notNull(),
     category: ticketCategory("category"),
     priority: ticketPriority("priority"),
+    needsManualTriage: boolean("needs_manual_triage").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -227,6 +229,8 @@ export const ticketAiRuns = pgTable(
     summary: text("summary"),
     draftReply: text("draft_reply"),
     confidence: numeric("confidence", { precision: 4, scale: 3 }),
+    model: text("model"),
+    attempts: integer("attempts").default(0).notNull(),
     providerMetadata: jsonb("provider_metadata"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -327,6 +331,7 @@ export const outboxEvents = pgTable(
     payload: jsonb("payload").notNull().default({}),
     status: outboxStatus("status").default("pending").notNull(),
     attempts: integer("attempts").default(0).notNull(),
+    lastError: text("last_error"),
     availableAt: timestamp("available_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
