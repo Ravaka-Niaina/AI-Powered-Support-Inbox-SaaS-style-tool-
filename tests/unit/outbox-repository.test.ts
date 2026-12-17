@@ -50,15 +50,21 @@ const dbMocks = vi.hoisted(() => {
   );
   return { state, transaction, select, update, insert };
 });
+const notificationMocks = vi.hoisted(() => ({
+  enqueueHighPriorityDigest: vi.fn(),
+}));
 
 vi.mock("@/server/db", () => ({
   db: { transaction: dbMocks.transaction },
 }));
+vi.mock("@/features/notifications/application/enqueue-high-priority-digest", () => notificationMocks);
 
 import {
   claimTicketCreatedEvent,
+  completeTicketTriage,
   recordTicketTriageFailure,
 } from "@/worker/outbox-repository";
+import { enqueueHighPriorityDigest } from "@/features/notifications/application/enqueue-high-priority-digest";
 import {
   activityEvents,
   outboxEvents,
@@ -104,6 +110,32 @@ describe("outbox repository", () => {
         availableAt: new Date(now.getTime() + 10_000),
       },
     });
+  });
+
+  it("queues a workspace notification after successful high-priority triage", async () => {
+    dbMocks.state.selectRows.push([{ id: event.id }], []);
+    const highPriorityResult = {
+      category: "billing" as const,
+      priority: "urgent" as const,
+      summary: "The customer needs urgent billing help.",
+      draftReply: "We are reviewing this urgently.",
+      confidence: 0.9,
+    };
+
+    await completeTicketTriage(
+      { ...event, attempts: 1 },
+      event.ticketId,
+      highPriorityResult,
+      "test-model",
+      undefined,
+    );
+
+    expect(enqueueHighPriorityDigest).toHaveBeenCalledWith(
+      expect.any(Object),
+      event.tenantId,
+      event.ticketId,
+      "urgent",
+    );
   });
 
   it("requeues attempts below the limit with a retry time and failure code", async () => {

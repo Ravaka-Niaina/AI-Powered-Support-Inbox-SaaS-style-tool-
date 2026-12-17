@@ -1,6 +1,6 @@
 # AI Triage Feature
 
-The worker sends each new ticket to the OpenAI Chat Completions API for
+The worker sends each new ticket to the local node-llama-cpp model for
 classification, prioritization, summarization, and reply drafting. The
 customer-provided fields are passed as untrusted data. All generated fields
 must pass `aiTriageResultSchema` before any AI result is persisted.

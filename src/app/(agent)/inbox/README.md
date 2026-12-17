@@ -8,8 +8,10 @@ available to workspace agents.
 Agents can change ticket status and set or clear category and priority
 overrides. Each change is written with its before/after values and actor to the
 append-only activity event table. The dashboard shows ticket and workspace
-activity directly from that table. Reply sending and notification delivery
-remain separate integrations and are not represented as working controls here.
+activity directly from that table. Agents can review and edit an AI-generated
+reply, save drafts, and explicitly queue customer email. High-priority ticket
+alerts are delivered separately to workspace members, with delivery state and
+manual retry controls available in the ticket detail panel.
 
 Workspace administrators can open Manage team to provision an agent account
 that has signed in with GitHub at least once. The server verifies the

@@ -58,6 +58,18 @@ export const ticketMutationSchema = z
     "At least one ticket field must be provided.",
   );
 
+export const ticketReplyInputSchema = z.strictObject({
+  tenantId: z.string().uuid(),
+  body: z.string().trim().min(1).max(10_000),
+  action: z.enum(["save", "send"]),
+});
+
+export const ticketReplyRetrySchema = z.strictObject({
+  tenantId: z.string().uuid(),
+  action: z.literal("retry"),
+  replyId: z.string().uuid(),
+});
+
 export const submitTicketInputSchema = publicTicketInputSchema;
 export const ticketSubmissionSchema = publicTicketInputSchema;
 export const ticketIntakeSchema = publicTicketInputSchema;

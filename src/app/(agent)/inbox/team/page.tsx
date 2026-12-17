@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 
+import { SupportInboxLogo } from "@/components/support-inbox-logo";
 import { agentEmailSchema } from "@/features/tenants/schemas";
 import { provisionExistingAgent } from "@/server/auth/provision-agent";
 import { auth } from "@/server/auth/config";
@@ -70,10 +71,7 @@ export default async function TeamPage({
       );
     }
 
-    const status = await provisionExistingAgent(
-      workspace.id,
-      parsedEmail.data,
-    );
+    const status = await provisionExistingAgent(workspace.id, parsedEmail.data);
     redirect(
       `/inbox/team?tenantSlug=${encodeURIComponent(workspace.slug)}&status=${status}`,
     );
@@ -83,6 +81,7 @@ export default async function TeamPage({
     return (
       <main className="team-page">
         <section className="team-card">
+          <SupportInboxLogo />
           <p className="dashboard-date">WORKSPACE ACCESS</p>
           <h1>Administrator access required</h1>
           <p>Only workspace administrators can manage team membership.</p>
@@ -113,7 +112,11 @@ export default async function TeamPage({
   return (
     <main className="team-page">
       <section className="team-card">
-        <Link className="team-back-link" href={`/inbox?tenantSlug=${encodeURIComponent(workspace.slug)}`}>
+        <SupportInboxLogo />
+        <Link
+          className="team-back-link"
+          href={`/inbox?tenantSlug=${encodeURIComponent(workspace.slug)}`}
+        >
           &larr; Back to {workspace.name}
         </Link>
         <p className="dashboard-date">WORKSPACE SETTINGS</p>

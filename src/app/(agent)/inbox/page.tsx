@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 
+import { getWorkspacesForUser } from "@/features/tenants/application/manage-workspaces";
 import { workspaceInputSchema } from "@/features/tenants/schemas";
+import { SupportInboxLogo } from "@/components/support-inbox-logo";
 import InboxDashboard from "@/features/inbox/ui/inbox-dashboard";
 import { auth, signOut } from "@/server/auth/config";
 import { db } from "@/server/db";
@@ -28,16 +29,7 @@ export default async function InboxPage({
     redirect("/login");
   }
 
-  const workspaces = await db
-    .select({
-      id: tenants.id,
-      name: tenants.name,
-      slug: tenants.slug,
-      role: memberships.role,
-    })
-    .from(memberships)
-    .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
-    .where(eq(memberships.userId, session.user.id));
+  const workspaces = await getWorkspacesForUser(session.user.id);
 
   async function createWorkspaceAction(formData: FormData) {
     "use server";
@@ -113,12 +105,7 @@ export default async function InboxPage({
   return (
     <main className="inbox-shell">
       <header className="inbox-header">
-        <div className="inbox-header-brand">
-          <span className="support-brand-mark" aria-hidden="true">
-            S
-          </span>
-          <strong>Support Inbox</strong>
-        </div>
+        <SupportInboxLogo />
         <form action={signOutAction}>
           <button className="signout-button" type="submit">
             Sign out

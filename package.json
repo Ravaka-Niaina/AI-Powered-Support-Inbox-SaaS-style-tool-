@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "npm run model:download",
+    "model:download": "node scripts/download-model.mjs",
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "worker:ai": "tsx src/worker/index.ts",
+    "worker:ai": "tsx --conditions=react-server src/worker/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -20,6 +22,7 @@
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.1",
     "next-auth": "^5.0.0-beta.32",
+    "node-llama-cpp": "^3.22.4",
     "pg": "^8.16.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -39,5 +42,9 @@
   },
   "overrides": {
     "esbuild": "^0.25.12"
+  },
+  "allowScripts": {
+    "node-llama-cpp@3.22.4": true,
+    "esbuild@0.25.12": true
   }
 }

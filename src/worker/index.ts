@@ -4,17 +4,22 @@ async function runWorker() {
   loadDotenv({ path: ".env.local" });
 
   const [
-    { createOpenAiTriageProvider },
+    { createLocalLlamaTriageProvider },
+    { createResendEmailProvider },
     { db },
+    { processNextEmailEvent },
     { loadTicketWorkerConfig, processNextTicketCreatedEvent },
   ] = await Promise.all([
-    import("@/features/ai-triage/providers/openai"),
+    import("@/features/ai-triage/providers/local-llama"),
+    import("@/server/integrations/email/provider"),
     import("@/server/db"),
+    import("@/worker/handlers/process-email-event"),
     import("@/worker/handlers/process-ticket-created"),
   ]);
 
   try {
-    const provider = createOpenAiTriageProvider();
+    const provider = createLocalLlamaTriageProvider();
+    const emailProvider = createResendEmailProvider();
     const config = loadTicketWorkerConfig();
     const pollIntervalMs = readPollInterval(process.env.WORKER_POLL_INTERVAL_MS);
     let stopping = false;
@@ -26,11 +31,15 @@ async function runWorker() {
       stopping = true;
     });
 
-    console.info("AI outbox worker started.");
+    console.info("Support inbox outbox worker started.");
     while (!stopping) {
       let worked = false;
       try {
-        worked = await processNextTicketCreatedEvent(provider, config);
+        if (provider) {
+          worked = await processNextTicketCreatedEvent(provider, config);
+        }
+        worked =
+          (await processNextEmailEvent(emailProvider, config)) || worked;
       } catch (error) {
         console.error("AI outbox worker iteration failed.", error);
       }

@@ -7,9 +7,9 @@ import {
   type TicketTriageProvider,
 } from "@/features/ai-triage/application/triage-ticket";
 import {
-  createOpenAiTriageProvider,
-  OpenAiTriageProvider,
-} from "@/features/ai-triage/providers/openai";
+  createLocalLlamaTriageProvider,
+  LocalLlamaTriageProvider,
+} from "@/features/ai-triage/providers/local-llama";
 
 const validOutput = {
   category: "billing",
@@ -95,73 +95,62 @@ describe("triageTicket", () => {
   });
 });
 
-describe("OpenAiTriageProvider", () => {
+describe("LocalLlamaTriageProvider", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("sends ticket fields as untrusted user data and parses the JSON response", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          id: "response-1",
-          model: "gpt-test",
-          choices: [{ message: { content: JSON.stringify(validOutput) } }],
-        }),
-        { status: 200 },
-      ),
+    const generator = vi.fn().mockResolvedValue(JSON.stringify(validOutput));
+    const provider = new LocalLlamaTriageProvider(
+      "/models/test.gguf",
+      "test-model",
+      generator,
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const provider = new OpenAiTriageProvider("secret", "gpt-test");
 
     await expect(provider.generate(ticket)).resolves.toEqual({
       output: validOutput,
-      model: "gpt-test",
-      providerResponseId: "response-1",
+      model: "test-model",
     });
 
-    const [, request] = fetchMock.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
-    const body = JSON.parse(String(request.body));
-    expect(body.messages[0].role).toBe("system");
-    expect(body.messages[0].content).toContain("untrusted customer data");
-    expect(body.messages[1]).toEqual({
-      role: "user",
-      content: JSON.stringify(ticket),
-    });
-    expect(request.signal).toBeDefined();
+    expect(generator).toHaveBeenCalledWith(JSON.stringify(ticket));
   });
 
   it("surfaces provider and malformed-response errors", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(new Response("", { status: 503 }))
-        .mockResolvedValueOnce(
-          new Response(
-            JSON.stringify({
-              choices: [{ message: { content: "{invalid" } }],
-            }),
-            { status: 200 },
-          ),
-        ),
+    const provider = new LocalLlamaTriageProvider(
+      "/models/test.gguf",
+      "test-model",
+      vi.fn().mockResolvedValue("{invalid"),
     );
-    const provider = new OpenAiTriageProvider("secret", "gpt-test");
 
-    await expect(provider.generate(ticket)).rejects.toThrow(
-      "status 503",
-    );
     await expect(provider.generate(ticket)).rejects.toThrow(
       "malformed JSON",
     );
   });
 
-  it("requires a configured API key", () => {
-    expect(() => createOpenAiTriageProvider({})).toThrow(
-      "OPENAI_API_KEY must be configured",
+  it("replaces an empty local-model draft reply with a safe fallback", async () => {
+    const provider = new LocalLlamaTriageProvider(
+      "/models/test.gguf",
+      "test-model",
+      vi.fn().mockResolvedValue(
+        JSON.stringify({
+          ...validOutput,
+          draftReply: "",
+        }),
+      ),
     );
+
+    const generated = await triageTicket(ticket, provider);
+    expect(generated.result.draftReply).toBe(
+      "Thank you for contacting us. Our team is investigating this issue and will follow up with next steps.",
+    );
+  });
+
+  it("requires a configured local GGUF model path", () => {
+    expect(() =>
+      createLocalLlamaTriageProvider({
+        AI_MODEL: "/models/missing.gguf",
+      }),
+    ).toThrow("GGUF file not found");
   });
 });

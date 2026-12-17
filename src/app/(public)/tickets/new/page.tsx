@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 
+import { SupportInboxLogo } from "@/components/support-inbox-logo";
 import { PublicTicketForm } from "@/features/tickets/ui/public-ticket-form";
 
 export const metadata: Metadata = {
@@ -29,12 +31,25 @@ export default async function NewTicketPage({
   return (
     <main className="ticket-page">
       <section className="ticket-form-panel" aria-labelledby="ticket-heading">
-        <div className="ticket-brand">
-          <span className="ticket-brand-mark" aria-hidden="true">
-            S
-          </span>
-          <strong>Support Inbox</strong>
-        </div>
+        <header className="ticket-page-header">
+          <SupportInboxLogo
+            href={
+              tenantSlug
+                ? `/inbox?tenantSlug=${encodeURIComponent(tenantSlug)}`
+                : "/inbox"
+            }
+          />
+          <Link
+            className="primary-button"
+            href={
+              tenantSlug
+                ? `/inbox?tenantSlug=${encodeURIComponent(tenantSlug)}`
+                : "/inbox"
+            }
+          >
+            &larr; Back to inbox
+          </Link>
+        </header>
 
         <div className="ticket-form-wrap">
           <p className="ticket-kicker">CONTACT SUPPORT</p>

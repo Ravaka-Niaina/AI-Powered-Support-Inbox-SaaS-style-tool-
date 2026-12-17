@@ -27,14 +27,19 @@ const dbMocks = vi.hoisted(() => {
     transaction,
   };
 });
+const notificationMocks = vi.hoisted(() => ({
+  enqueueHighPriorityDigest: vi.fn(),
+}));
 
 vi.mock("@/server/db", () => ({
   db: { transaction: dbMocks.transaction },
 }));
+vi.mock("@/features/notifications/application/enqueue-high-priority-digest", () => notificationMocks);
 
 import {
   updateTicket,
 } from "@/features/tickets/application/manage-tickets";
+import { enqueueHighPriorityDigest } from "@/features/notifications/application/enqueue-high-priority-digest";
 import { ticketMutationSchema } from "@/features/tickets/schemas";
 import { activityEvents, tickets } from "@/server/db/schema";
 
@@ -137,6 +142,24 @@ describe("ticket management", () => {
 
     expect(dbMocks.update).not.toHaveBeenCalled();
     expect(dbMocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("queues a high-priority notification when an agent escalates a ticket", async () => {
+    dbMocks.forUpdate.mockResolvedValueOnce([
+      { ...ticketState, priority: "normal" },
+    ]);
+
+    await updateTicket(tenantId, ticketId, actorUserId, {
+      priorityOverride: "urgent",
+    });
+
+    expect(enqueueHighPriorityDigest).toHaveBeenCalledWith(
+      expect.any(Object),
+      tenantId,
+      ticketId,
+      "urgent",
+      actorUserId,
+    );
   });
 
   it("does not update or append events for a ticket outside the workspace", async () => {

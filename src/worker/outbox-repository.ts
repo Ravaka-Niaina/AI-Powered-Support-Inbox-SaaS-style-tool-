@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm";
 
 import type { AiTriageResult } from "@/features/ai-triage/schemas";
+import { enqueueHighPriorityDigest } from "@/features/notifications/application/enqueue-high-priority-digest";
 import { db } from "@/server/db";
 import {
   activityEvents,
@@ -193,6 +194,14 @@ export async function completeTicketTriage(
         attempts: event.attempts,
       },
     });
+    if (result.priority === "high" || result.priority === "urgent") {
+      await enqueueHighPriorityDigest(
+        tx,
+        event.tenantId,
+        ticketId,
+        result.priority,
+      );
+    }
   });
 }
 

@@ -17,6 +17,7 @@ import {
   ticketDashboardQuerySchema,
   ticketMutationSchema,
 } from "@/features/tickets/schemas";
+import { enqueueHighPriorityDigest } from "@/features/notifications/application/enqueue-high-priority-digest";
 import { db } from "@/server/db";
 import {
   activityEvents,
@@ -249,12 +250,37 @@ export async function updateTicket(
       });
     }
 
+    const previousEffectivePriority =
+      current.priorityOverride ?? current.priority;
+    const nextEffectivePriority =
+      changes.priorityOverride === undefined
+        ? previousEffectivePriority
+        : changes.priorityOverride ?? current.priority;
+    const escalatedPriority =
+      nextEffectivePriority === "high" || nextEffectivePriority === "urgent"
+        ? nextEffectivePriority
+        : undefined;
+    const priorityEscalated =
+      escalatedPriority !== undefined &&
+      (previousEffectivePriority === null ||
+        !["high", "urgent"].includes(previousEffectivePriority));
+
     if (events.length > 0) {
       await tx
         .update(tickets)
         .set(updates)
         .where(and(eq(tickets.tenantId, tenantId), eq(tickets.id, ticketId)));
       await tx.insert(activityEvents).values(events);
+
+      if (priorityEscalated && escalatedPriority) {
+        await enqueueHighPriorityDigest(
+          tx,
+          tenantId,
+          ticketId,
+          escalatedPriority,
+          actorUserId,
+        );
+      }
     }
 
     return {

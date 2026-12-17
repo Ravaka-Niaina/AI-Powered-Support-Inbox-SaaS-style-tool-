@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+import { SupportInboxLogo } from "@/components/support-inbox-logo";
 import { auth, signIn } from "@/server/auth/config";
 
 export const metadata: Metadata = {
@@ -10,27 +12,6 @@ export const metadata: Metadata = {
 async function signInWithGitHub() {
   "use server";
   await signIn("github", { redirectTo: "/inbox" });
-}
-
-function BrandMark() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 36 36"
-      width="36"
-      height="36"
-      fill="none"
-    >
-      <rect width="36" height="36" rx="10" fill="#EF795E" />
-      <path
-        d="M9.5 12.25C9.5 10.87 10.62 9.75 12 9.75H24C25.38 9.75 26.5 10.87 26.5 12.25V22C26.5 23.38 25.38 24.5 24 24.5H17.38L12.72 27.93C12.02 28.45 11.04 27.94 11.04 27.08V24.5H12C10.62 24.5 9.5 23.38 9.5 22V12.25Z"
-        fill="white"
-      />
-      <circle cx="14" cy="17" r="1.25" fill="#EF795E" />
-      <circle cx="18" cy="17" r="1.25" fill="#EF795E" />
-      <circle cx="22" cy="17" r="1.25" fill="#EF795E" />
-    </svg>
-  );
 }
 
 function GitHubIcon() {
@@ -69,10 +50,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <main className="auth-shell">
       <section className="auth-story" aria-label="About Support Inbox">
         <div className="auth-story-inner">
-          <div className="brand">
-            <BrandMark />
-            <span>Support Inbox</span>
-          </div>
+          <SupportInboxLogo />
 
           <div className="story-copy">
             <p className="eyebrow">
@@ -113,10 +91,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </section>
 
       <section className="auth-panel" aria-label="Sign in">
-        <div className="mobile-brand">
-          <BrandMark />
-          <span>Support Inbox</span>
-        </div>
+        <SupportInboxLogo />
 
         <div className="auth-card">
           <p className="auth-kicker">WELCOME BACK</p>

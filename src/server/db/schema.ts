@@ -354,3 +354,28 @@ export const outboxEvents = pgTable(
     ),
   ],
 );
+
+export const notificationDigestBuckets = pgTable(
+  "notification_digest_buckets",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    outboxEventId: uuid("outbox_event_id").references(() => outboxEvents.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "notification_digest_buckets_tenant_window_pk",
+      columns: [table.tenantId, table.windowStart],
+    }),
+    unique("notification_digest_buckets_outbox_event_unique").on(
+      table.outboxEventId,
+    ),
+  ],
+);

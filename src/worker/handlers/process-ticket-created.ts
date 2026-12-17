@@ -10,45 +10,20 @@ import {
   loadTicketForTriage,
   recordTicketTriageFailure,
 } from "@/worker/outbox-repository";
+import {
+  defaultTicketWorkerConfig,
+  retryDelayMs,
+  type TicketWorkerConfig,
+} from "@/worker/retry-policy";
 
 const ticketCreatedPayloadSchema = z.strictObject({
   ticketId: z.string().uuid(),
 });
 
-export type TicketWorkerConfig = {
-  maxAttempts: number;
-  retryBaseDelayMs: number;
-  retryMaxDelayMs: number;
-  leaseMs: number;
-};
 type WorkerEnvironment = Readonly<Record<string, string | undefined>>;
 
-export const defaultTicketWorkerConfig: TicketWorkerConfig = {
-  maxAttempts: 3,
-  retryBaseDelayMs: 1000,
-  retryMaxDelayMs: 60_000,
-  leaseMs: 120_000,
-};
-
-export function retryDelayMs(
-  attempt: number,
-  baseDelayMs: number,
-  maxDelayMs: number,
-): number {
-  if (!Number.isInteger(attempt) || attempt < 1) {
-    throw new RangeError("Attempt number must be a positive integer.");
-  }
-  if (
-    !Number.isInteger(baseDelayMs) ||
-    baseDelayMs < 0 ||
-    !Number.isInteger(maxDelayMs) ||
-    maxDelayMs < 0
-  ) {
-    throw new RangeError("Retry delays must be non-negative integers.");
-  }
-
-  return Math.min(baseDelayMs * 2 ** (attempt - 1), maxDelayMs);
-}
+export { defaultTicketWorkerConfig, retryDelayMs };
+export type { TicketWorkerConfig };
 
 export function loadTicketWorkerConfig(
   environment: WorkerEnvironment = process.env,
@@ -70,7 +45,7 @@ export function loadTicketWorkerConfig(
     ),
     leaseMs: readBoundedInteger(
       environment.OUTBOX_LEASE_MS,
-      120_000,
+      600_000,
       1000,
       3_600_000,
     ),
@@ -113,6 +88,7 @@ export async function processNextTicketCreatedEvent(
       triage.providerResponseId,
     );
   } catch (error) {
+    console.error(error);
     const failureCode =
       error instanceof Error ? error.name.slice(0, 100) : "UnknownError";
     await recordTicketTriageFailure(
