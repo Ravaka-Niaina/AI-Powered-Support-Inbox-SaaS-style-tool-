@@ -9,7 +9,7 @@ export type WorkspaceSummary = {
   id: string;
   name: string;
   slug: string;
-  role: "admin" | "agent";
+  role: "admin" | "agent" | "tenant";
 };
 
 export async function getWorkspacesForUser(

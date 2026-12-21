@@ -15,7 +15,7 @@ type TeamManagementTransaction = Parameters<
 >[0];
 
 const memberIdSchema = z.string().min(1).max(255);
-const memberRoleSchema = z.enum(["agent", "admin"]);
+const memberRoleSchema = z.enum(["agent", "admin", "tenant"]);
 
 export type ManageTeamMemberResult =
   | "updated"

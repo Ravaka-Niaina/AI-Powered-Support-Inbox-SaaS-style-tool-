@@ -78,9 +78,9 @@ export default async function TeamPage({
           .where(eq(tenants.slug, params.tenantSlug))
           .limit(1)
       : [];
-  const workspace = memberWorkspace ?? (
-    platformWorkspace ? { ...platformWorkspace, role: null } : undefined
-  );
+  const workspace =
+    memberWorkspace ??
+    (platformWorkspace ? { ...platformWorkspace, role: null } : undefined);
 
   if (!workspace) {
     redirect("/inbox");
@@ -143,10 +143,7 @@ export default async function TeamPage({
       redirect("/login");
     }
 
-    const result = await removeTeamMember(
-      workspace.id,
-      formData.get("userId"),
-    );
+    const result = await removeTeamMember(workspace.id, formData.get("userId"));
     const status =
       result === "removed"
         ? "member-removed"
@@ -197,9 +194,8 @@ export default async function TeamPage({
     "member-updated",
     "member-removed",
   ].includes(params.status ?? "");
-  const configuredSuperAdminEmail = process.env.SUPER_ADMIN_EMAIL
-    ?.trim()
-    .toLowerCase();
+  const configuredSuperAdminEmail =
+    process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
 
   return (
     <main className="team-page">
@@ -228,9 +224,7 @@ export default async function TeamPage({
         {statusMessage ? (
           <p
             className={
-              successfulStatus
-                ? "team-status"
-                : "team-status team-status-error"
+              successfulStatus ? "team-status" : "team-status team-status-error"
             }
             role={successfulStatus ? "status" : "alert"}
           >
@@ -292,6 +286,7 @@ export default async function TeamPage({
                         name="role"
                       >
                         <option value="agent">Agent</option>
+                        <option value="tenant">Tenant</option>
                         <option value="admin">Administrator</option>
                       </select>
                       <button className="team-member-action" type="submit">

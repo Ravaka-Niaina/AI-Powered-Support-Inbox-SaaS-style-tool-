@@ -58,9 +58,9 @@ export default async function InviteAgentPage({
           .where(eq(tenants.slug, tenantSlug))
           .limit(1)
       : [];
-  const workspace = memberWorkspace ?? (
-    platformWorkspace ? { ...platformWorkspace, role: null } : undefined
-  );
+  const workspace =
+    memberWorkspace ??
+    (platformWorkspace ? { ...platformWorkspace, role: null } : undefined);
 
   if (!workspace) {
     redirect("/inbox");
@@ -160,6 +160,7 @@ export default async function InviteAgentPage({
               {workspace.role === "admin" ? (
                 <option value="agent">Agent</option>
               ) : null}
+              <option value="tenant">Tenant</option>
               <option value="admin">Administrator</option>
             </select>
           ) : (

@@ -20,7 +20,7 @@ import { hashPassword } from "./password";
 const invitationInputSchema = z.object({
   email: agentEmailSchema,
   password: z.string().min(12).max(128),
-  role: z.enum(["agent", "admin"]).default("agent"),
+  role: z.enum(["agent", "admin", "tenant"]).default("agent"),
 });
 
 export type CreateInvitationResult =
