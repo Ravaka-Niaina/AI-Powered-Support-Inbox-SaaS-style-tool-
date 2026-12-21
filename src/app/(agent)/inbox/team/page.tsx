@@ -126,6 +126,13 @@ export default async function TeamPage({
           sign in once before they can be provisioned.
         </p>
 
+        <Link
+          className="team-invite-link"
+          href={`/inbox/team/invite?tenantSlug=${encodeURIComponent(workspace.slug)}`}
+        >
+          Invite a team member
+        </Link>
+
         {statusMessage ? (
           <p
             className={

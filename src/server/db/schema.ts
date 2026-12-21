@@ -68,6 +68,7 @@ export const users = pgTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  passwordHash: text("password_hash"),
   emailVerified: timestamp("email_verified", { withTimezone: true }),
   image: text("image"),
 });
@@ -377,5 +378,32 @@ export const notificationDigestBuckets = pgTable(
     unique("notification_digest_buckets_outbox_event_unique").on(
       table.outboxEventId,
     ),
+  ],
+);
+
+export const teamInvitations = pgTable(
+  "team_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    invitedByUserId: text("invited_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").default("pending").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("team_invitations_tenant_email_unique").on(
+      table.tenantId,
+      table.email,
+    ),
+    index("team_invitations_expires_at_idx").on(table.expiresAt),
   ],
 );

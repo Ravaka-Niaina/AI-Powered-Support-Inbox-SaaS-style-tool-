@@ -14,6 +14,27 @@ async function signInWithGitHub() {
   await signIn("github", { redirectTo: "/inbox" });
 }
 
+async function signInWithPassword(formData: FormData) {
+  "use server";
+
+  try {
+    await signIn("credentials", {
+      email: formData.get("email"),
+      password: formData.get("password"),
+      redirectTo: "/inbox",
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "type" in error &&
+      error.type === "CredentialsSignin"
+    ) {
+      redirect("/login?error=CredentialsSignin");
+    }
+    throw error;
+  }
+}
+
 function GitHubIcon() {
   return (
     <svg
@@ -42,9 +63,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const authError =
     error === "OAuthCallback"
       ? "GitHub could not complete sign-in. Check the OAuth callback configuration."
-      : error
-        ? "Sign-in could not be completed. Please try again."
-        : null;
+      : error === "CredentialsSignin"
+        ? "Email or password is incorrect, or the invitation has expired."
+        : error
+          ? "Sign-in could not be completed. Please try again."
+          : null;
 
   return (
     <main className="auth-shell">
@@ -110,6 +133,38 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <button className="github-button" type="submit">
               <GitHubIcon />
               <span>Continue with GitHub</span>
+            </button>
+          </form>
+
+          <div className="auth-divider">
+            <span>or sign in with your invitation</span>
+          </div>
+
+          <form action={signInWithPassword} className="credentials-form">
+            <label htmlFor="loginEmail">
+              Email address
+              <input
+                autoComplete="email"
+                id="loginEmail"
+                maxLength={254}
+                name="email"
+                placeholder="you@example.com"
+                required
+                type="email"
+              />
+            </label>
+            <label htmlFor="loginPassword">
+              Password
+              <input
+                autoComplete="current-password"
+                id="loginPassword"
+                name="password"
+                required
+                type="password"
+              />
+            </label>
+            <button className="credentials-button" type="submit">
+              Sign in with email
             </button>
           </form>
 

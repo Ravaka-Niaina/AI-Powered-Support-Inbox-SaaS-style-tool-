@@ -295,6 +295,67 @@ input {
   outline-offset: 3px;
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0;
+  color: #8a929e;
+  font-size: 11px;
+  text-align: center;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+
+.credentials-form {
+  display: grid;
+  gap: 14px;
+}
+
+.credentials-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.credentials-form input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #dfe3e9;
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+}
+
+.credentials-form input:focus {
+  border-color: var(--accent);
+  outline: 3px solid rgba(239, 121, 94, 0.14);
+}
+
+.credentials-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--navy);
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.credentials-button:hover {
+  background: var(--navy-soft);
+}
+
 .auth-help {
   margin: 22px 0 0;
   color: #8a929e;
@@ -461,6 +522,123 @@ input {
   text-decoration: none;
 }
 
+.team-invite-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  border: 1px solid #e8a493;
+  border-radius: 8px;
+  padding: 0 14px;
+  color: #a64d3b;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.team-invite-link:hover {
+  background: #fff7f4;
+}
+
+.invitation-card {
+  width: min(560px, 100%);
+}
+
+.invitation-card h1 {
+  margin-top: 8px;
+}
+
+.invitation-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.invitation-form > label,
+.invitation-password-field > label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.invitation-form > input,
+.invitation-password-control input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+}
+
+.invitation-form > input:focus,
+.invitation-password-control input:focus {
+  border-color: var(--accent);
+  outline: 3px solid rgba(239, 121, 94, 0.14);
+}
+
+.invitation-password-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.invitation-form .invitation-password-field {
+  margin-top: 6px;
+}
+
+.invitation-password-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.invitation-generate-button {
+  min-height: 46px;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: #f8f9fb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.invitation-generate-button:hover {
+  background: #eef0f4;
+}
+
+.invitation-field-help,
+.invitation-error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.invitation-error {
+  color: #a4382b;
+}
+
+.invitation-submit {
+  min-height: 46px;
+  justify-self: start;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 18px;
+  color: #fff;
+  background: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.invitation-submit:hover {
+  background: var(--accent-dark);
+}
+
 .team-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -585,6 +763,10 @@ input {
   }
 
   .team-form {
+    grid-template-columns: 1fr;
+  }
+
+  .invitation-password-control {
     grid-template-columns: 1fr;
   }
 }
