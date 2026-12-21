@@ -14,9 +14,14 @@ alerts are delivered separately to workspace members, with delivery state and
 manual retry controls available in the ticket detail panel.
 
 Workspace administrators can open Manage team to provision an agent account
-that has signed in with GitHub at least once, or save a seven-day pending
+that already has a password credential, or save a seven-day pending
 invitation. Invitation passwords are stored as scrypt hashes and are not
-emailed automatically. The invited agent can sign in with that email and
-password; their account and workspace membership are created on first
-successful sign-in. The server verifies administrator membership before these
-operations; sign-in alone never grants workspace access.
+emailed automatically. The invited team member can sign in with that email and
+password; their account and invited workspace role are created on first
+successful sign-in. The platform administrator can also save administrator
+invitations across workspaces. Workspace administrators and the platform
+administrator can change member roles or remove members. The platform super
+admin cannot be removed or have their role changed, and a workspace must retain
+at least one administrator or platform super admin member. The server verifies
+authorization before these operations; sign-in alone never grants workspace
+access.

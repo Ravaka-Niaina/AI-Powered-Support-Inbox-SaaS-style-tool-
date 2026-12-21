@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { agentEmailSchema } from "@/features/tenants/schemas";
-import { requireTenantAdmin } from "@/server/auth/authorization";
+import { requireTenantAdminOrSuperAdmin } from "@/server/auth/authorization";
 import { db } from "@/server/db";
 import { memberships, users } from "@/server/db/schema";
 
@@ -16,7 +16,7 @@ export async function provisionExistingAgent(
   tenantId: string,
   rawEmail: string,
 ): Promise<ProvisionAgentResult> {
-  const principal = await requireTenantAdmin(tenantId);
+  const principal = await requireTenantAdminOrSuperAdmin(tenantId);
   const email = agentEmailSchema.parse(rawEmail);
   const [user] = await db
     .select({ id: users.id })

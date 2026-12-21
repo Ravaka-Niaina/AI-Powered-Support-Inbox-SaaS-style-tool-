@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -15,6 +15,73 @@ const credentialsSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+async function authorizeConfiguredSuperAdmin(email: string, password: string) {
+  const configuredPassword = process.env.SUPER_ADMIN_PASSWORD;
+  if (!configuredPassword) {
+    return null;
+  }
+
+  if (configuredPassword.length < 12 || configuredPassword.length > 128) {
+    throw new Error("SUPER_ADMIN_PASSWORD must be between 12 and 128 characters.");
+  }
+
+  const submittedPassword = Buffer.from(password);
+  const expectedPassword = Buffer.from(configuredPassword);
+  if (
+    submittedPassword.length !== expectedPassword.length ||
+    !timingSafeEqual(submittedPassword, expectedPassword)
+  ) {
+    return null;
+  }
+
+  const [existingAccount] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+    })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email}`)
+    .limit(1);
+
+  if (existingAccount) {
+    return existingAccount;
+  }
+
+  const [createdAccount] = await db
+    .insert(users)
+    .values({
+      id: randomUUID(),
+      name: email.slice(0, email.indexOf("@")),
+      email,
+    })
+    .onConflictDoNothing({ target: users.email })
+    .returning({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+    });
+
+  if (createdAccount) {
+    return createdAccount;
+  }
+
+  const [accountAfterConflict] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+    })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email}`)
+    .limit(1);
+
+  if (!accountAfterConflict) {
+    throw new Error("Unable to resolve the configured super-admin account.");
+  }
+  return accountAfterConflict;
+}
+
 export async function authorizeInvitationCredentials(input: unknown) {
   const parsedCredentials = credentialsSchema.safeParse(input);
   if (!parsedCredentials.success) {
@@ -22,10 +89,26 @@ export async function authorizeInvitationCredentials(input: unknown) {
   }
 
   const { email, password } = parsedCredentials.data;
+  const configuredSuperAdminEmail = process.env.SUPER_ADMIN_EMAIL
+    ?.trim()
+    .toLowerCase();
+  if (configuredSuperAdminEmail) {
+    const parsedSuperAdminEmail = agentEmailSchema.safeParse(
+      configuredSuperAdminEmail,
+    );
+    if (!parsedSuperAdminEmail.success) {
+      throw new Error("SUPER_ADMIN_EMAIL must contain a valid email address.");
+    }
+    if (email === parsedSuperAdminEmail.data) {
+      return authorizeConfiguredSuperAdmin(email, password);
+    }
+  }
+
   const pendingInvitations = await db
     .select({
       id: teamInvitations.id,
       tenantId: teamInvitations.tenantId,
+      role: teamInvitations.role,
       passwordHash: teamInvitations.passwordHash,
     })
     .from(teamInvitations)
@@ -50,6 +133,7 @@ export async function authorizeInvitationCredentials(input: unknown) {
         .select({
           id: teamInvitations.id,
           tenantId: teamInvitations.tenantId,
+          role: teamInvitations.role,
           passwordHash: teamInvitations.passwordHash,
         })
         .from(teamInvitations)
@@ -129,7 +213,7 @@ export async function authorizeInvitationCredentials(input: unknown) {
           validInvitations.map((invitation) => ({
             tenantId: invitation.tenantId,
             userId: account.id,
-            role: "agent" as const,
+            role: invitation.role,
           })),
         )
         .onConflictDoNothing();

@@ -95,12 +95,14 @@ function isAlert(element: ReactElement): boolean {
   return (element.props as { role?: string }).role === "alert";
 }
 
-function actionFrom(form: ReactElement): () => Promise<void> {
+function actionFrom(
+  form: ReactElement,
+): (formData?: FormData) => Promise<void> {
   const action = (form as ReactElement<{ action: unknown }>).props.action;
   if (typeof action !== "function") {
     throw new Error("Expected the form to have a server action.");
   }
-  return action as () => Promise<void>;
+  return action as (formData?: FormData) => Promise<void>;
 }
 
 describe("login page", () => {
@@ -112,21 +114,21 @@ describe("login page", () => {
     dbMocks.where.mockReset().mockResolvedValue([]);
   });
 
-  it("shows GitHub sign-in for unauthenticated visitors", async () => {
+  it("shows email and password sign-in without a GitHub option", async () => {
     mockAuth.mockResolvedValueOnce(null as never);
 
     const page = await LoginPage({ searchParams: Promise.resolve({}) });
 
     expect(findTextElement(page, "h2", "Sign in to your workspace")).toBeDefined();
+    expect(textContent(page)).not.toContain("GitHub");
     expect(
-      findTextElement(page, "span", "Continue with GitHub"),
+      findElement(page, (element) => element.type === "form"),
     ).toBeDefined();
-    expect(findElement(page, (element) => element.type === "form")).toBeDefined();
     expect(findElement(page, isAlert)).toBeUndefined();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("displays the OAuth callback error clearly", async () => {
+  it("shows a generic message for OAuth errors", async () => {
     mockAuth.mockResolvedValueOnce(null as never);
 
     const page = await LoginPage({
@@ -135,8 +137,8 @@ describe("login page", () => {
 
     const alert = findElement(page, isAlert);
     expect(alert).toBeDefined();
-    expect(textContent(alert)).toContain(
-      "GitHub could not complete sign-in. Check the OAuth callback configuration.",
+    expect(textContent(alert)).toBe(
+      "Sign-in could not be completed. Please try again.",
     );
   });
 
@@ -153,6 +155,25 @@ describe("login page", () => {
     );
   });
 
+  it("submits email and password credentials", async () => {
+    mockAuth.mockResolvedValueOnce(null as never);
+    mockSignIn.mockResolvedValueOnce(undefined as never);
+
+    const page = await LoginPage({ searchParams: Promise.resolve({}) });
+    const form = findElement(page, (element) => element.type === "form");
+    const formData = new FormData();
+    formData.set("email", "admin@example.com");
+    formData.set("password", "secure-password");
+
+    await actionFrom(form!)(formData);
+
+    expect(mockSignIn).toHaveBeenCalledWith("credentials", {
+      email: "admin@example.com",
+      password: "secure-password",
+      redirectTo: "/inbox",
+    });
+  });
+
   it("redirects an authenticated visitor to the inbox", async () => {
     mockAuth.mockResolvedValueOnce({ user: { id: "user-1" } } as never);
 
@@ -162,17 +183,6 @@ describe("login page", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/inbox");
   });
 
-  it("starts GitHub sign-in and returns the user to the inbox", async () => {
-    mockAuth.mockResolvedValueOnce(null as never);
-    mockSignIn.mockResolvedValueOnce(undefined as never);
-
-    const page = await LoginPage({ searchParams: Promise.resolve({}) });
-    const form = findElement(page, (element) => element.type === "form");
-
-    await actionFrom(form!)();
-
-    expect(mockSignIn).toHaveBeenCalledWith("github", { redirectTo: "/inbox" });
-  });
 });
 
 describe("inbox page", () => {
@@ -216,14 +226,66 @@ describe("inbox page", () => {
     expect(findTextElement(page, "h1", "Your inbox")).toBeDefined();
   });
 
-  it("offers workspace setup when the user has no memberships", async () => {
+  it("lets a workspace administrator choose between opening and creating a workspace", async () => {
     mockAuth.mockResolvedValueOnce({
       user: { id: "user-1", name: "Ada Lovelace" },
     } as never);
+    dbMocks.where.mockResolvedValueOnce([
+      {
+        id: "tenant-1",
+        name: "Acme Support",
+        slug: "acme-support",
+        role: "admin",
+      },
+    ]);
 
     const page = await InboxPage();
 
+    expect(findTextElement(page, "strong", "Create a workspace")).toBeDefined();
+    expect(
+      findElement(
+        page,
+        (element) =>
+          (element as ReactElement<{ href?: string }>).props.href ===
+          "/inbox?mode=create",
+      ),
+    ).toBeDefined();
+    expect(
+      findElement(
+        page,
+        (element) =>
+          element.type === "input" &&
+          (element.props as { name?: string }).name === "workspaceName",
+      ),
+    ).toBeUndefined();
+  });
+
+  it("shows workspace creation separately after the administrator chooses it", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1", name: "Ada Lovelace" },
+    } as never);
+    dbMocks.where.mockResolvedValueOnce([
+      {
+        id: "tenant-1",
+        name: "Acme Support",
+        slug: "acme-support",
+        role: "admin",
+      },
+    ]);
+
+    const page = await InboxPage({
+      searchParams: Promise.resolve({ mode: "create" }),
+    });
+
     expect(findTextElement(page, "button", "Create workspace")).toBeDefined();
+    expect(findTextElement(page, "strong", "Acme Support")).toBeUndefined();
+    expect(
+      findElement(
+        page,
+        (element) =>
+          (element as ReactElement<{ href?: string }>).props.href === "/inbox",
+      ),
+    ).toBeDefined();
     expect(
       findElement(
         page,
@@ -232,6 +294,19 @@ describe("inbox page", () => {
           (element.props as { name?: string }).name === "workspaceName",
       ),
     ).toBeDefined();
+  });
+
+  it("does not offer workspace setup to a user without an admin role", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1", name: "Ada Lovelace" },
+    } as never);
+
+    const page = await InboxPage();
+
+    expect(findTextElement(page, "button", "Create workspace")).toBeUndefined();
+    expect(textContent(page)).toContain(
+      "Ask a workspace administrator to invite you.",
+    );
   });
 
   it("links each workspace to its tenant-specific ticket form", async () => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const authMocks = vi.hoisted(() => ({
-  requireTenantAdmin: vi.fn(),
+  requireTenantAdminOrSuperAdmin: vi.fn(),
 }));
 
 const dbMocks = vi.hoisted(() => {
@@ -34,7 +34,7 @@ vi.mock("@/server/db", () => ({
   },
 }));
 
-import { requireTenantAdmin } from "@/server/auth/authorization";
+import { requireTenantAdminOrSuperAdmin } from "@/server/auth/authorization";
 import { db } from "@/server/db";
 import { provisionExistingAgent } from "@/server/auth/provision-agent";
 
@@ -43,8 +43,8 @@ const principal = { userId: "admin-1", tenantId, role: "admin" as const };
 
 describe("provisionExistingAgent", () => {
   beforeEach(() => {
-    vi.mocked(requireTenantAdmin).mockReset();
-    vi.mocked(requireTenantAdmin).mockResolvedValue(principal);
+    vi.mocked(requireTenantAdminOrSuperAdmin).mockReset();
+    vi.mocked(requireTenantAdminOrSuperAdmin).mockResolvedValue(principal);
     dbMocks.limit.mockReset();
     dbMocks.returning.mockReset();
     dbMocks.select.mockClear();
@@ -54,7 +54,7 @@ describe("provisionExistingAgent", () => {
   });
 
   it("does not query or mutate users if the caller is not an administrator", async () => {
-    vi.mocked(requireTenantAdmin).mockRejectedValueOnce(
+    vi.mocked(requireTenantAdminOrSuperAdmin).mockRejectedValueOnce(
       new Error("Administrator access required."),
     );
 

@@ -633,7 +633,7 @@ export default function InboxDashboard({
     <main className="dashboard-shell">
       <aside className="dashboard-sidebar" aria-label="Main navigation">
         <SupportInboxLogo />
-        <div className="workspace-switcher">
+        <Link href="/inbox" className="workspace-switcher">
           <span className="workspace-avatar" aria-hidden="true">
             {workspaceName.slice(0, 1).toUpperCase()}
           </span>
@@ -641,14 +641,10 @@ export default function InboxDashboard({
             <span>WORKSPACE</span>
             <strong>{workspaceName}</strong>
           </span>
-          <Link
-            href="/inbox"
-            className="workspace-switcher-arrow"
-            aria-label="Switch workspace"
-          >
+          <span className="workspace-switcher-arrow" aria-hidden="true">
             ▾
-          </Link>
-        </div>
+          </span>
+        </Link>
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="dashboard-nav" aria-label="Workspace">
           {(["inbox", "activity"] as const).map((view) => (

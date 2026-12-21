@@ -4,15 +4,23 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { agentEmailSchema } from "@/features/tenants/schemas";
-import { requireTenantAdmin } from "@/server/auth/authorization";
+import {
+  requireTenantAdminOrSuperAdmin,
+  requireSuperAdmin,
+} from "@/server/auth/authorization";
 import { db } from "@/server/db";
-import { memberships, teamInvitations, users } from "@/server/db/schema";
+import {
+  memberships,
+  teamInvitations,
+  users,
+} from "@/server/db/schema";
 
 import { hashPassword } from "./password";
 
 const invitationInputSchema = z.object({
   email: agentEmailSchema,
   password: z.string().min(12).max(128),
+  role: z.enum(["agent", "admin"]).default("agent"),
 });
 
 export type CreateInvitationResult =
@@ -24,12 +32,16 @@ export async function createTeamInvitation(
   requestedTenantId: string,
   input: unknown,
 ): Promise<CreateInvitationResult> {
-  const principal = await requireTenantAdmin(requestedTenantId);
+  const principal = await requireTenantAdminOrSuperAdmin(requestedTenantId);
   const parsedInvitation = invitationInputSchema.safeParse(input);
   if (!parsedInvitation.success) {
     return "invalid-input";
   }
   const invitation = parsedInvitation.data;
+  if (invitation.role === "admin") {
+    await requireSuperAdmin();
+  }
+
   const [existingMember] = await db
     .select({ userId: memberships.userId })
     .from(memberships)
@@ -56,6 +68,7 @@ export async function createTeamInvitation(
       tenantId: principal.tenantId,
       email: invitation.email,
       passwordHash,
+      role: invitation.role,
       invitedByUserId: principal.userId,
       expiresAt,
     })
@@ -63,6 +76,7 @@ export async function createTeamInvitation(
       target: [teamInvitations.tenantId, teamInvitations.email],
       set: {
         passwordHash,
+        role: invitation.role,
         invitedByUserId: principal.userId,
         status: "pending",
         createdAt: now,

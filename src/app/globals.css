@@ -263,56 +263,6 @@ input {
   line-height: 1.6;
 }
 
-.github-button {
-  display: flex;
-  width: 100%;
-  min-height: 54px;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  border: 1px solid #dfe3e9;
-  border-radius: 10px;
-  color: #202b3b;
-  background: #fff;
-  box-shadow: 0 5px 16px rgba(27, 38, 59, 0.06);
-  font-size: 15px;
-  font-weight: 750;
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
-
-.github-button:hover {
-  border-color: #bdc5d0;
-  box-shadow: 0 8px 22px rgba(27, 38, 59, 0.1);
-  transform: translateY(-1px);
-}
-
-.github-button:focus-visible {
-  outline: 3px solid rgba(239, 121, 94, 0.24);
-  outline-offset: 3px;
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0;
-  color: #8a929e;
-  font-size: 11px;
-  text-align: center;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  height: 1px;
-  flex: 1;
-  background: var(--line);
-  content: "";
-}
-
 .credentials-form {
   display: grid;
   gap: 14px;
@@ -563,6 +513,7 @@ input {
 }
 
 .invitation-form > input,
+.invitation-form > select,
 .invitation-password-control input {
   width: 100%;
   min-height: 46px;
@@ -574,6 +525,7 @@ input {
 }
 
 .invitation-form > input:focus,
+.invitation-form > select:focus,
 .invitation-password-control input:focus {
   border-color: var(--accent);
   outline: 3px solid rgba(239, 121, 94, 0.14);
@@ -749,6 +701,42 @@ input {
   flex: 0 0 auto;
 }
 
+.team-member-actions,
+.team-member-actions form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-member-actions select {
+  min-height: 34px;
+  border: 1px solid #dfe3e9;
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: var(--ink);
+  background: #fff;
+}
+
+.team-member-action {
+  min-height: 34px;
+  border: 1px solid #dfe3e9;
+  border-radius: 7px;
+  padding: 6px 9px;
+  color: var(--ink);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.team-member-action:hover {
+  border-color: var(--accent);
+}
+
+.team-member-remove {
+  color: #a4382b;
+}
+
 .workspace-error {
   color: #a4382b;
 }
@@ -756,6 +744,15 @@ input {
 @media (max-width: 540px) {
   .team-page {
     padding: 24px 14px;
+  }
+
+  .team-members li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-member-actions {
+    flex-wrap: wrap;
   }
 
   .team-card {
@@ -1313,7 +1310,23 @@ input {
   border: 1px solid #eceef2;
   border-radius: 10px;
   padding: 8px 9px;
+  color: inherit;
   background: #fcfcfd;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.workspace-switcher:hover {
+  border-color: #d7dbe2;
+  background: #fff;
+}
+
+.workspace-switcher:focus-visible {
+  outline: 3px solid rgba(219, 108, 87, 0.32);
+  outline-offset: 2px;
 }
 
 .workspace-avatar {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 
 import { SupportInboxLogo } from "@/components/support-inbox-logo";
+import { isSuperAdmin } from "@/server/auth/authorization";
 import { auth } from "@/server/auth/config";
 import { createTeamInvitation } from "@/server/auth/team-invitations";
 import { db } from "@/server/db";
@@ -12,7 +13,7 @@ import { memberships, tenants } from "@/server/db/schema";
 import { PasswordGenerator } from "./password-generator";
 
 export const metadata: Metadata = {
-  title: "Invite an agent | Support Inbox",
+  title: "Invite a team member | Support Inbox",
 };
 
 export default async function InviteAgentPage({
@@ -26,7 +27,8 @@ export default async function InviteAgentPage({
   }
 
   const { tenantSlug } = await searchParams;
-  const [workspace] = tenantSlug
+  const platformSuperAdmin = await isSuperAdmin(session.user.id);
+  const [memberWorkspace] = tenantSlug
     ? await db
         .select({
           id: tenants.id,
@@ -44,6 +46,21 @@ export default async function InviteAgentPage({
         )
         .limit(1)
     : [];
+  const [platformWorkspace] =
+    platformSuperAdmin && tenantSlug && !memberWorkspace
+      ? await db
+          .select({
+            id: tenants.id,
+            name: tenants.name,
+            slug: tenants.slug,
+          })
+          .from(tenants)
+          .where(eq(tenants.slug, tenantSlug))
+          .limit(1)
+      : [];
+  const workspace = memberWorkspace ?? (
+    platformWorkspace ? { ...platformWorkspace, role: null } : undefined
+  );
 
   if (!workspace) {
     redirect("/inbox");
@@ -52,7 +69,7 @@ export default async function InviteAgentPage({
   const teamUrl = `/inbox/team?tenantSlug=${encodeURIComponent(workspace.slug)}`;
   const invitationUrl = `/inbox/team/invite?tenantSlug=${encodeURIComponent(workspace.slug)}`;
 
-  if (workspace.role !== "admin") {
+  if (workspace.role !== "admin" && !platformSuperAdmin) {
     return (
       <main className="team-page">
         <section className="team-card invitation-card">
@@ -75,6 +92,7 @@ export default async function InviteAgentPage({
     const result = await createTeamInvitation(workspace.id, {
       email: formData.get("email"),
       password: formData.get("password"),
+      role: formData.get("role"),
     });
 
     redirect(statusUrl(result));
@@ -130,6 +148,23 @@ export default async function InviteAgentPage({
             required
             type="email"
           />
+          {platformSuperAdmin ? (
+            <label htmlFor="invitationRole">Workspace role</label>
+          ) : null}
+          {platformSuperAdmin ? (
+            <select
+              defaultValue={workspace.role === "admin" ? "agent" : "admin"}
+              id="invitationRole"
+              name="role"
+            >
+              {workspace.role === "admin" ? (
+                <option value="agent">Agent</option>
+              ) : null}
+              <option value="admin">Administrator</option>
+            </select>
+          ) : (
+            <input name="role" type="hidden" value="agent" />
+          )}
           <PasswordGenerator />
           <button className="primary-button invitation-submit" type="submit">
             Submit invitation

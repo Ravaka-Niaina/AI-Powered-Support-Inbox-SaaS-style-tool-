@@ -3,7 +3,6 @@ import "server-only";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import GitHub from "next-auth/providers/github";
 
 import { authorizeInvitationCredentials } from "@/server/auth/credentials";
 import { db } from "@/server/db";
@@ -14,13 +13,8 @@ import {
   verificationTokens,
 } from "@/server/db/schema";
 
-// Set these in your local .env.local or deployment environment:
-// AUTH_SECRET is a generated secret; GitHub credentials come from a GitHub OAuth App.
-for (const variable of [
-  "AUTH_SECRET",
-  "AUTH_GITHUB_ID",
-  "AUTH_GITHUB_SECRET",
-] as const) {
+// Set these in your local .env.local or deployment environment.
+for (const variable of ["AUTH_SECRET"] as const) {
   if (!process.env[variable]) {
     throw new Error(`${variable} must be configured before starting auth.`);
   }
@@ -34,7 +28,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     verificationTokensTable: verificationTokens,
   }),
   providers: [
-    GitHub,
     Credentials({
       credentials: {
         email: { label: "Email address", type: "email" },

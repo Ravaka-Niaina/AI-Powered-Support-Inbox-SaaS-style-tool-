@@ -19,8 +19,13 @@ vi.mock("@/server/db", () => ({
 import { auth } from "@/server/auth/config";
 import {
   AuthenticationRequiredError,
+  canCreateWorkspace,
+  isSuperAdmin,
+  requireTenantAdminOrSuperAdmin,
   requireTenantAdmin,
   requireTenantMembership,
+  requireSuperAdmin,
+  SuperAdminRequiredError,
   TenantAdminRequiredError,
   TenantAccessDeniedError,
 } from "@/server/auth/authorization";
@@ -99,5 +104,115 @@ describe("requireTenantMembership", () => {
       tenantId,
       role: "admin",
     });
+  });
+
+  it("recognizes the configured super admin email case-insensitively", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = " ADMIN@example.com ";
+    dbMocks.limit.mockResolvedValueOnce([{ email: "Admin@Example.com" }]);
+
+    try {
+      await expect(isSuperAdmin("user-1")).resolves.toBe(true);
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
+  });
+
+  it("allows workspace administrators to create workspaces", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    delete process.env.SUPER_ADMIN_EMAIL;
+    dbMocks.limit.mockResolvedValueOnce([{ userId: "user-1" }]);
+
+    try {
+      await expect(canCreateWorkspace("user-1")).resolves.toBe(true);
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
+  });
+
+  it("denies workspace creation to users who are neither admins nor super admins", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    delete process.env.SUPER_ADMIN_EMAIL;
+    dbMocks.limit.mockResolvedValueOnce([]);
+
+    try {
+      await expect(canCreateWorkspace("user-1")).resolves.toBe(false);
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
+  });
+
+  it("allows the configured super admin to create workspaces", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = "admin@example.com";
+    dbMocks.limit.mockResolvedValueOnce([{ email: "admin@example.com" }]);
+
+    try {
+      await expect(canCreateWorkspace("user-1")).resolves.toBe(true);
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
+  });
+
+  it("allows the configured super admin to manage a tenant they do not belong to", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = "admin@example.com";
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1" },
+    } as never);
+    dbMocks.limit
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ email: "admin@example.com" }])
+      .mockResolvedValueOnce([{ id: tenantId }]);
+
+    try {
+      await expect(requireTenantAdminOrSuperAdmin(tenantId)).resolves.toEqual({
+        userId: "user-1",
+        tenantId,
+      });
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
+  });
+
+  it("rejects a user who is not the configured super admin", async () => {
+    const previousEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = "admin@example.com";
+    mockAuth.mockResolvedValueOnce({
+      user: { id: "user-1" },
+    } as never);
+    dbMocks.limit.mockResolvedValueOnce([]);
+
+    try {
+      await expect(requireSuperAdmin()).rejects.toBeInstanceOf(
+        SuperAdminRequiredError,
+      );
+    } finally {
+      if (previousEmail === undefined) {
+        delete process.env.SUPER_ADMIN_EMAIL;
+      } else {
+        process.env.SUPER_ADMIN_EMAIL = previousEmail;
+      }
+    }
   });
 });

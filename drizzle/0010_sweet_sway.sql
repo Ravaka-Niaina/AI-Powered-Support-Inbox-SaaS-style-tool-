@@ -1,0 +1,1 @@
+ALTER TABLE "team_invitations" ADD COLUMN "role" "member_role" DEFAULT 'agent' NOT NULL;
