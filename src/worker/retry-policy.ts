@@ -9,7 +9,7 @@ export const defaultTicketWorkerConfig: TicketWorkerConfig = {
   maxAttempts: 3,
   retryBaseDelayMs: 1000,
   retryMaxDelayMs: 60_000,
-  leaseMs: 600_000,
+  leaseMs: 120_000,
 };
 
 export function retryDelayMs(

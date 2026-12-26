@@ -4,8 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "npm run model:download",
-    "model:download": "node scripts/download-model.mjs",
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",

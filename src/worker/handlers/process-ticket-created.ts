@@ -45,7 +45,7 @@ export function loadTicketWorkerConfig(
     ),
     leaseMs: readBoundedInteger(
       environment.OUTBOX_LEASE_MS,
-      600_000,
+      120_000,
       1000,
       3_600_000,
     ),

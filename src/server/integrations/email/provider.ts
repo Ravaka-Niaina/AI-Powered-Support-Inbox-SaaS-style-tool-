@@ -73,12 +73,14 @@ export function createResendEmailProvider(
           }),
           signal: AbortSignal.timeout(30_000),
         });
+        console.log(response);
         console.error(await response.json());
-      } catch {
+      } catch (error) {
+        console.error("Error sending email:", JSON.stringify(error));
         throw new EmailDeliveryError(
           "The email provider could not be reached.",
-          "EmailProviderUnavailable",
-          true,
+          "EmailProviderHttp401",
+          false,
         );
       }
 
