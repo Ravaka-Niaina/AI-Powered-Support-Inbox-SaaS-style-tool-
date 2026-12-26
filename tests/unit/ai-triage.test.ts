@@ -8,7 +8,7 @@ import {
 } from "@/features/ai-triage/application/triage-ticket";
 import {
   createLocalLlamaTriageProvider,
-  LocalLlamaTriageProvider,
+  CloudflareTriageProvider,
 } from "@/features/ai-triage/providers/local-llama";
 
 const validOutput = {
@@ -95,15 +95,16 @@ describe("triageTicket", () => {
   });
 });
 
-describe("LocalLlamaTriageProvider", () => {
+describe("CloudflareTriageProvider", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("sends ticket fields as untrusted user data and parses the JSON response", async () => {
     const generator = vi.fn().mockResolvedValue(JSON.stringify(validOutput));
-    const provider = new LocalLlamaTriageProvider(
-      "/models/test.gguf",
+    const provider = new CloudflareTriageProvider(
+      "test-account",
+      "test-token",
       "test-model",
       generator,
     );
@@ -117,8 +118,9 @@ describe("LocalLlamaTriageProvider", () => {
   });
 
   it("surfaces provider and malformed-response errors", async () => {
-    const provider = new LocalLlamaTriageProvider(
-      "/models/test.gguf",
+    const provider = new CloudflareTriageProvider(
+      "test-account",
+      "test-token",
       "test-model",
       vi.fn().mockResolvedValue("{invalid"),
     );
@@ -129,8 +131,9 @@ describe("LocalLlamaTriageProvider", () => {
   });
 
   it("replaces an empty local-model draft reply with a safe fallback", async () => {
-    const provider = new LocalLlamaTriageProvider(
-      "/models/test.gguf",
+    const provider = new CloudflareTriageProvider(
+      "test-account",
+      "test-token",
       "test-model",
       vi.fn().mockResolvedValue(
         JSON.stringify({
@@ -146,11 +149,12 @@ describe("LocalLlamaTriageProvider", () => {
     );
   });
 
-  it("requires a configured local GGUF model path", () => {
+  it("requires configured Cloudflare credentials", () => {
     expect(() =>
       createLocalLlamaTriageProvider({
-        AI_MODEL: "/models/missing.gguf",
+        CLOUDFLARE_ACCOUNT_ID: "",
+        CLOUDFLARE_API_TOKEN: "token",
       }),
-    ).toThrow("GGUF file not found");
+    ).toThrow("CLOUDFLARE_ACCOUNT_ID");
   });
 });
