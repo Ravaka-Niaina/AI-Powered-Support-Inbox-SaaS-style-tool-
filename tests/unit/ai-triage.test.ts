@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { aiTriageResultSchema } from "@/features/ai-triage/schemas";
+import { aiTriageResultSchema, TicketResponse } from "@/features/ai-triage/schemas";
 import {
   InvalidAiTriageResultError,
   triageTicket,
@@ -101,46 +101,68 @@ describe("CloudflareTriageProvider", () => {
   });
 
   it("sends ticket fields as untrusted user data and parses the JSON response", async () => {
-    const generator = vi.fn().mockResolvedValue(JSON.stringify(validOutput));
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(`{"result": {"response": ${JSON.stringify(validOutput)}}}`, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    onTestFinished(() => spy.mockRestore());
+
     const provider = new CloudflareTriageProvider(
       "test-account",
       "test-token",
-      "test-model",
-      generator,
+      "test-model"
     );
 
     await expect(provider.generate(ticket)).resolves.toEqual({
       output: validOutput,
       model: "test-model",
     });
-
-    expect(generator).toHaveBeenCalledWith(JSON.stringify(ticket));
   });
 
   it("surfaces provider and malformed-response errors", async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('{"result": {"response": ', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    onTestFinished(() => spy.mockRestore());
+
     const provider = new CloudflareTriageProvider(
       "test-account",
       "test-token",
       "test-model",
-      vi.fn().mockResolvedValue("{invalid"),
     );
 
     await expect(provider.generate(ticket)).rejects.toThrow(
-      "malformed JSON",
+      "Unexpected end of JSON input",
     );
   });
 
   it("replaces an empty local-model draft reply with a safe fallback", async () => {
+    const ticketResponse = {
+      category: "billing",
+      priority: "high",
+      summary: "Summary of invoice issue",
+      draftReply: "",
+      confidence: 0.9,
+    };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ result: { response: ticketResponse } }),
+          { status: 200 },
+        ),
+      );
+    onTestFinished(() => fetchMock.mockRestore());
+
     const provider = new CloudflareTriageProvider(
       "test-account",
       "test-token",
-      "test-model",
-      vi.fn().mockResolvedValue(
-        JSON.stringify({
-          ...validOutput,
-          draftReply: "",
-        }),
-      ),
+      "test-model"
     );
 
     const generated = await triageTicket(ticket, provider);

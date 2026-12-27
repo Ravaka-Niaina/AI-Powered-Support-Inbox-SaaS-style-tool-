@@ -11,3 +11,5 @@ export const aiTriageResultSchema = z.strictObject({
 });
 
 export type AiTriageResult = z.infer<typeof aiTriageResultSchema>;
+
+export type TicketResponse = { output: AiTriageResult; model: string };

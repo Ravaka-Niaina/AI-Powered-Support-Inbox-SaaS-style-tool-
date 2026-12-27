@@ -1,5 +1,5 @@
 import type { AiTriageResult } from "@/features/ai-triage/schemas";
-import { aiTriageResultSchema } from "@/features/ai-triage/schemas";
+import { aiTriageResultSchema, TicketResponse } from "@/features/ai-triage/schemas";
 
 export type TicketForTriage = {
   customerName: string;
@@ -8,11 +8,7 @@ export type TicketForTriage = {
 };
 
 export type TicketTriageProvider = {
-  generate(ticket: TicketForTriage): Promise<{
-    output: unknown;
-    model: string;
-    providerResponseId?: string;
-  }>;
+  generate(ticket: TicketForTriage): Promise<TicketResponse>;
 };
 
 export type ValidatedTicketTriage = {
@@ -33,6 +29,7 @@ export async function triageTicket(
   provider: TicketTriageProvider,
 ): Promise<ValidatedTicketTriage> {
   const generated = await provider.generate(ticket);
+  console.log("Generated triage result:", generated.output);
   const parsed = aiTriageResultSchema.safeParse(generated.output);
   console.log(generated.output, parsed.success, parsed.error?.format());
   if (!parsed.success) {
