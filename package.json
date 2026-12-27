@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start",
+    "start": "concurrently --kill-others --names web,worker \"npm:start:web\" \"npm:worker:ai\"",
+    "start:web": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "worker:ai": "tsx --conditions=react-server src/worker/index.ts",
@@ -16,11 +17,11 @@
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
+    "concurrently": "^10.1.0",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.1",
     "next-auth": "^5.0.0-beta.32",
-    "node-llama-cpp": "^3.22.4",
     "pg": "^8.16.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -42,7 +43,6 @@
     "esbuild": "^0.25.12"
   },
   "allowScripts": {
-    "node-llama-cpp@3.22.4": true,
     "esbuild@0.25.12": true
   }
 }
