@@ -29,9 +29,7 @@ export async function triageTicket(
   provider: TicketTriageProvider,
 ): Promise<ValidatedTicketTriage> {
   const generated = await provider.generate(ticket);
-  console.log("Generated triage result:", generated.output);
   const parsed = aiTriageResultSchema.safeParse(generated.output);
-  console.log(generated.output, parsed.success, parsed.error?.format());
   if (!parsed.success) {
     throw new InvalidAiTriageResultError();
   }
