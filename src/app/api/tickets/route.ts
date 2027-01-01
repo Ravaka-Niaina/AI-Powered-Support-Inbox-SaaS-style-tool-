@@ -61,6 +61,17 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateLimit = await checkRateLimit(getClientIp(request.headers));
+  if (!rateLimit.allowed) {
+    return Response.json(
+      { error: "Too many submissions. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -87,19 +98,6 @@ export async function POST(request: Request) {
       return Response.json({ error: error.message }, { status: 404 });
     }
     throw error;
-  }
-
-  const rateLimit = await checkRateLimit(
-    `${tenantId}:${getClientIp(request.headers)}`,
-  );
-  if (!rateLimit.allowed) {
-    return Response.json(
-      { error: "Too many submissions. Please try again later." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
-      },
-    );
   }
 
   const parsed = publicTicketInputSchema.safeParse({

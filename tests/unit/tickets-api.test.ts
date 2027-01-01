@@ -181,17 +181,26 @@ describe("POST /api/tickets", () => {
   });
 
   it("returns 400 for malformed JSON", async () => {
-    const response = await POST(
-      new Request("https://support.example.com/api/tickets", {
+    const malformedRequest = new Request(
+      "https://support.example.com/api/tickets",
+      {
         method: "POST",
         body: "{",
-      }),
+      },
+    );
+    const jsonSpy = vi.spyOn(malformedRequest, "json");
+    const response = await POST(
+      malformedRequest,
     );
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       error: "Request body must be valid JSON.",
     });
+    expect(intakeMocks.checkRateLimit).toHaveBeenCalledWith("198.51.100.10");
+    expect(intakeMocks.checkRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      jsonSpy.mock.invocationCallOrder[0],
+    );
     expect(intakeMocks.submitTicket).not.toHaveBeenCalled();
   });
 
@@ -227,7 +236,10 @@ describe("POST /api/tickets", () => {
       "request-key-1",
     );
     expect(intakeMocks.checkRateLimit).toHaveBeenCalledWith(
-      `${tenantId}:198.51.100.10`,
+      "198.51.100.10",
+    );
+    expect(intakeMocks.checkRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      intakeMocks.resolveTenantId.mock.invocationCallOrder[0],
     );
   });
 
@@ -254,6 +266,7 @@ describe("POST /api/tickets", () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
+    expect(intakeMocks.resolveTenantId).not.toHaveBeenCalled();
     expect(intakeMocks.submitTicket).not.toHaveBeenCalled();
   });
 

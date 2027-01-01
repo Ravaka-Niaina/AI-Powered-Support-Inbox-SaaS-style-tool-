@@ -7,10 +7,7 @@ import { getWorkspacesForUser } from "@/features/tenants/application/manage-work
 import { workspaceInputSchema } from "@/features/tenants/schemas";
 import { SupportInboxLogo } from "@/components/support-inbox-logo";
 import InboxDashboard from "@/features/inbox/ui/inbox-dashboard";
-import {
-  canCreateWorkspace,
-  isSuperAdmin,
-} from "@/server/auth/authorization";
+import { canCreateWorkspace, isSuperAdmin } from "@/server/auth/authorization";
 import { auth, signOut } from "@/server/auth/config";
 import { db } from "@/server/db";
 import { memberships, tenants } from "@/server/db/schema";
@@ -98,8 +95,7 @@ export default async function InboxPage({
   }
 
   const params = (await searchParams) ?? {};
-  const creatingWorkspace =
-    params.mode === "create" && canCreateWorkspacePage;
+  const creatingWorkspace = params.mode === "create" && canCreateWorkspacePage;
   const selectedWorkspace = params.tenantSlug
     ? workspaces.find((workspace) => workspace.slug === params.tenantSlug)
     : undefined;
@@ -211,10 +207,7 @@ export default async function InboxPage({
                 <p>No workspaces have been created yet.</p>
               ) : null}
               {canCreateWorkspacePage ? (
-                <Link
-                  className="workspace-link"
-                  href="/inbox?mode=create"
-                >
+                <Link className="workspace-link" href="/inbox?mode=create">
                   <span className="workspace-link-copy">
                     <strong>Create a workspace</strong>
                     <span>Set up a new workspace</span>
@@ -254,10 +247,7 @@ export default async function InboxPage({
                 </div>
               ))}
               {canCreateWorkspacePage ? (
-                <Link
-                  className="workspace-link"
-                  href="/inbox?mode=create"
-                >
+                <Link className="workspace-link" href="/inbox?mode=create">
                   <span className="workspace-link-copy">
                     <strong>Create a workspace</strong>
                     <span>Set up a new workspace</span>

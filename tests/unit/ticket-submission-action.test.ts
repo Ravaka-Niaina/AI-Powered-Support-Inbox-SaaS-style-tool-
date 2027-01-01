@@ -56,9 +56,11 @@ describe("submitPublicTicketAction", () => {
   });
 
   it("returns the success message and ticket reference for the form", async () => {
+    const formData = validFormData();
+    const getSpy = vi.spyOn(formData, "get");
     const result = await submitPublicTicketAction(
       { status: "idle" },
-      validFormData(),
+      formData,
     );
 
     expect(result).toEqual({
@@ -70,8 +72,12 @@ describe("submitPublicTicketAction", () => {
       undefined,
       "acme-support",
     );
-    expect(actionMocks.checkRateLimit).toHaveBeenCalledWith(
-      `${tenantId}:198.51.100.25`,
+    expect(actionMocks.checkRateLimit).toHaveBeenCalledWith("198.51.100.25");
+    expect(actionMocks.checkRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      actionMocks.resolveTenantId.mock.invocationCallOrder[0],
+    );
+    expect(actionMocks.checkRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      getSpy.mock.invocationCallOrder[0],
     );
   });
 
@@ -104,6 +110,8 @@ describe("submitPublicTicketAction", () => {
       status: "error",
       message: "Too many submissions. Please try again later.",
     });
+    expect(actionMocks.checkRateLimit).toHaveBeenCalledWith("198.51.100.25");
+    expect(actionMocks.resolveTenantId).not.toHaveBeenCalled();
     expect(actionMocks.submitTicket).not.toHaveBeenCalled();
   });
 });

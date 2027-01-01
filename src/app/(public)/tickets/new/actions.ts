@@ -22,6 +22,15 @@ export async function submitPublicTicketAction(
   _previousState: TicketSubmissionState,
   formData: FormData,
 ): Promise<TicketSubmissionState> {
+  const requestHeaders = await headers();
+  const rateLimit = await checkRateLimit(getClientIp(requestHeaders));
+  if (!rateLimit.allowed) {
+    return {
+      status: "error",
+      message: "Too many submissions. Please try again later.",
+    };
+  }
+
   const tenantId = String(formData.get("tenantId") ?? "").trim();
   const tenantSlug = String(formData.get("tenantSlug") ?? "").trim();
   const fallbackTenantId = tenantSlug
@@ -33,17 +42,6 @@ export async function submitPublicTicketAction(
       tenantId || fallbackTenantId,
       tenantSlug || undefined,
     );
-
-    const requestHeaders = await headers();
-    const rateLimit = await checkRateLimit(
-      `${resolvedTenantId}:${getClientIp(requestHeaders)}`,
-    );
-    if (!rateLimit.allowed) {
-      return {
-        status: "error",
-        message: "Too many submissions. Please try again later.",
-      };
-    }
 
     const parsed = publicTicketInputSchema.safeParse({
       tenantId: resolvedTenantId,

@@ -25,8 +25,8 @@
 ## 2. Abuse Protection
 *Traces to Story 1.2*
 
-- **FR-011** The system shall limit the number of submissions per IP address and per email address within a configurable time window (default: 5 per hour each).
-- **FR-012** [EXT: rate-limit counter store, such as Redis or the primary database] The system shall persist rate-limit counters in a store that remains consistent across multiple application instances.
+- **FR-011** The system shall limit public submissions by client IP within configurable one-second, one-minute, one-hour, and one-day windows. The system shall check the limit before parsing or resolving submission data. Default limits are 5, 30, 100, and 500 requests respectively.
+- **FR-012** The system shall maintain rate-limit counters in process memory. Limits are per application instance and reset when that instance restarts; deployments requiring cross-instance consistency shall use a shared rate-limit store.
 - **FR-013** The system shall respond to rate-limited requests with HTTP 429 and a message that tells the submitter when to retry.
 - **FR-014** The system shall include a bot-detection mechanism that does not require a visible challenge (for example a honeypot field) and shall reject submissions that trip it.
 - **FR-015** The system shall not send rejected, invalid, or rate-limited submissions to the AI pipeline.
