@@ -329,7 +329,7 @@ export async function listActivityEvents(
     .orderBy(desc(activityEvents.createdAt), desc(activityEvents.id))
     .limit(100);
 
-  return rows.reverse().map((row) => ({
+  return rows.map((row) => ({
     ...row,
     details: row.details as Record<string, unknown>,
     createdAt: row.createdAt.toISOString(),
