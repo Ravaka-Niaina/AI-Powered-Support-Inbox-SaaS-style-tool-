@@ -11,7 +11,7 @@ import {
 } from "@/features/tickets/application/manage-tickets";
 import {
   publicTicketIdempotencyKeySchema,
-  publicTicketInputSchema,
+  ticketCreationInputSchema,
   ticketDashboardQuerySchema,
 } from "@/features/tickets/schemas";
 import {
@@ -100,9 +100,10 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const parsed = publicTicketInputSchema.safeParse({
-    ...payload,
+  const parsed = ticketCreationInputSchema.safeParse({
     tenantId,
+    subject: payload.subject,
+    body: payload.body,
   });
   if (!parsed.success) {
     return Response.json(
@@ -133,13 +134,18 @@ export async function POST(request: Request) {
     : undefined;
 
   try {
-    const result = await submitTicket(parsed.data, idempotencyKey);
+    const principal = await requireTenantMembership(tenantId);
+    const result = await submitTicket(
+      parsed.data,
+      principal.userId,
+      idempotencyKey,
+    );
     return Response.json(
       {
         ticketId: result.ticketId,
         tenantId: result.tenantId,
         duplicate: result.duplicate,
-        message: "Your request has been submitted.",
+        message: "Your ticket has been created.",
       },
       { status: result.duplicate ? 200 : 201 },
     );
@@ -149,6 +155,12 @@ export async function POST(request: Request) {
     }
     if (error instanceof TenantNotFoundError) {
       return Response.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof AuthenticationRequiredError) {
+      return Response.json({ error: error.message }, { status: 401 });
+    }
+    if (error instanceof TenantAccessDeniedError) {
+      return Response.json({ error: error.message }, { status: 403 });
     }
     throw error;
   }

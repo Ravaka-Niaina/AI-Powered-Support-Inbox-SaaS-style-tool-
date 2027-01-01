@@ -55,10 +55,9 @@ import {
 
 const tenantId = "36a7e5ea-0d87-4eb7-aef3-b2bce33e8a37";
 const ticketId = "a1b2c3d4-e5f6-4789-8123-a1b2c3d4e5f6";
+const creatorUserId = "agent-1";
 const input = {
   tenantId,
-  customerName: "Ada Lovelace",
-  customerEmail: "ada@example.com",
   subject: "Cannot access my account",
   body: "I am unable to sign in after resetting my password.",
 };
@@ -86,9 +85,11 @@ describe("submitTicket", () => {
   });
 
   it("creates the ticket, outbox event, activity event, and idempotency record atomically", async () => {
-    dbMocks.limit.mockResolvedValueOnce([{ id: tenantId }]);
+    dbMocks.limit
+      .mockResolvedValueOnce([{ id: tenantId }])
+      .mockResolvedValueOnce([{ name: "Ada Lovelace", email: "ada@example.com" }]);
 
-    await expect(submitTicket(input, " key-123 ")).resolves.toEqual({
+    await expect(submitTicket(input, creatorUserId, " key-123 ")).resolves.toEqual({
       ticketId,
       tenantId,
       duplicate: false,
@@ -104,8 +105,9 @@ describe("submitTicket", () => {
         tickets,
         {
           tenantId,
-          customerName: input.customerName,
-          customerEmail: input.customerEmail,
+          createdByUserId: creatorUserId,
+          customerName: "Ada Lovelace",
+          customerEmail: "ada@example.com",
           subject: input.subject,
           body: input.body,
           status: "new",
@@ -134,9 +136,9 @@ describe("submitTicket", () => {
         {
           tenantId,
           ticketId,
-          actorUserId: null,
+          actorUserId: creatorUserId,
           eventType: "ticket.created",
-          details: { source: "public_intake" },
+          details: { source: "agent_portal" },
         },
       ],
     ]);
@@ -153,7 +155,7 @@ describe("submitTicket", () => {
       .mockResolvedValueOnce([{ id: tenantId }])
       .mockResolvedValueOnce([{ ticketId }]);
 
-    await expect(submitTicket(input, "key-123")).resolves.toEqual({
+    await expect(submitTicket(input, creatorUserId, "key-123")).resolves.toEqual({
       ticketId,
       tenantId,
       duplicate: true,
@@ -171,7 +173,7 @@ describe("submitTicket", () => {
   it("rejects submissions for a workspace that does not exist", async () => {
     dbMocks.limit.mockResolvedValueOnce([]);
 
-    await expect(submitTicket(input)).rejects.toBeInstanceOf(
+    await expect(submitTicket(input, creatorUserId)).rejects.toBeInstanceOf(
       TenantNotFoundError,
     );
     expect(dbMocks.insert).not.toHaveBeenCalled();
@@ -179,7 +181,7 @@ describe("submitTicket", () => {
 
   it("validates before opening a database transaction", async () => {
     await expect(
-      submitTicket({ ...input, customerEmail: "invalid" }),
+      submitTicket({ ...input, subject: "Hi" }, creatorUserId),
     ).rejects.toThrow();
     expect(dbMocks.transaction).not.toHaveBeenCalled();
   });

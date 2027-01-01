@@ -699,7 +699,7 @@ export default function InboxDashboard({
               className="intake-preview-link"
               href={`/tickets/new?tenantSlug=${encodeURIComponent(workspaceSlug)}`}
             >
-              Public form
+              Create ticket
             </Link>
             <form action={signOutAction} className="top-signout-form">
               <button type="submit" className="top-signout-button">

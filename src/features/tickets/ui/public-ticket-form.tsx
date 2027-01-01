@@ -3,13 +3,13 @@
 import { useActionState } from "react";
 
 import {
-  submitPublicTicketAction,
+  submitTicketAction,
   type TicketSubmissionState,
 } from "@/app/(public)/tickets/new/actions";
 
 const initialState: TicketSubmissionState = { status: "idle" };
 
-export function PublicTicketForm({
+export function TicketCreationForm({
   tenantId,
   tenantSlug,
   idempotencyKey,
@@ -19,7 +19,7 @@ export function PublicTicketForm({
   idempotencyKey: string;
 }) {
   const [state, formAction, isPending] = useActionState(
-    submitPublicTicketAction,
+    submitTicketAction,
     initialState,
   );
 
@@ -27,7 +27,7 @@ export function PublicTicketForm({
     return (
       <section className="ticket-confirmation" role="status" aria-live="polite">
         <p className="ticket-kicker">REQUEST RECEIVED</p>
-        <h2>Thanks for reaching out.</h2>
+        <h2>Ticket created.</h2>
         <p>{state.message}</p>
         <p className="ticket-reference">
           Ticket reference <code>{state.ticketId}</code>
@@ -55,32 +55,6 @@ export function PublicTicketForm({
         </div>
       ) : null}
 
-      <div className="ticket-field-row">
-        <label htmlFor="customerName">
-          Name
-          <input
-            id="customerName"
-            name="customerName"
-            type="text"
-            minLength={2}
-            maxLength={100}
-            autoComplete="name"
-            required
-          />
-        </label>
-        <label htmlFor="customerEmail">
-          Email
-          <input
-            id="customerEmail"
-            name="customerEmail"
-            type="email"
-            maxLength={254}
-            autoComplete="email"
-            required
-          />
-        </label>
-      </div>
-
       <label htmlFor="subject">
         Subject
         <input
@@ -106,7 +80,7 @@ export function PublicTicketForm({
       </label>
 
       <button className="ticket-submit" type="submit" disabled={isPending}>
-        {isPending ? "Submitting..." : "Submit request"}
+        {isPending ? "Creating..." : "Create ticket"}
       </button>
     </form>
   );

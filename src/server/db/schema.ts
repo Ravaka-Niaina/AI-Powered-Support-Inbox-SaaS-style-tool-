@@ -157,6 +157,9 @@ export const tickets = pgTable(
     tenantId: uuid("tenant_id")
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
+    createdByUserId: text("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     customerName: text("customer_name").notNull(),
     customerEmail: text("customer_email").notNull(),
     subject: text("subject").notNull(),

@@ -242,7 +242,7 @@ export default async function InboxPage({
                     className="workspace-intake-link"
                     href={`/tickets/new?tenantSlug=${encodeURIComponent(workspace.slug)}`}
                   >
-                    Open public ticket form
+                    Open ticket form
                   </Link>
                 </div>
               ))}

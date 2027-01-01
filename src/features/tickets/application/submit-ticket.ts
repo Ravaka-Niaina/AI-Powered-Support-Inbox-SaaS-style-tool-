@@ -4,8 +4,8 @@ import { and, eq } from "drizzle-orm";
 
 import {
   publicTicketIdempotencyKeySchema,
-  publicTicketInputSchema,
-  type PublicTicketInput,
+  ticketCreationInputSchema,
+  type TicketCreationInput,
 } from "@/features/tickets/schemas";
 import { db } from "@/server/db";
 import {
@@ -15,6 +15,7 @@ import {
   tenants,
   ticketIdempotency,
   tickets,
+  users,
 } from "@/server/db/schema";
 
 export class TicketSubmissionError extends Error {}
@@ -29,7 +30,7 @@ export async function resolveTenantId(
   tenantSlug?: string,
 ): Promise<string> {
   if (tenantId) {
-    const parsed = publicTicketInputSchema.shape.tenantId.safeParse(tenantId);
+    const parsed = ticketCreationInputSchema.shape.tenantId.safeParse(tenantId);
     if (!parsed.success) throw new TenantNotFoundError();
     const [tenant] = await db
       .select({ id: tenants.id })
@@ -60,10 +61,11 @@ export type SubmitTicketResult = {
 };
 
 export async function submitTicket(
-  input: PublicTicketInput,
+  input: TicketCreationInput,
+  creatorUserId: string,
   idempotencyKey?: string,
 ): Promise<SubmitTicketResult> {
-  const parsed = publicTicketInputSchema.parse(input);
+  const parsed = ticketCreationInputSchema.parse(input);
   const rawKey = idempotencyKey?.trim() || null;
   const normalizedKey = rawKey
     ? publicTicketIdempotencyKeySchema.parse(rawKey)
@@ -118,12 +120,23 @@ export async function submitTicket(
       }
     }
 
+    const [creator] = await tx
+      .select({ name: users.name, email: users.email })
+      .from(users)
+      .where(eq(users.id, creatorUserId))
+      .limit(1);
+
+    if (!creator) {
+      throw new TicketSubmissionError("The ticket creator could not be found.");
+    }
+
     const [ticket] = await tx
       .insert(tickets)
       .values({
         tenantId: tenant.id,
-        customerName: parsed.customerName,
-        customerEmail: parsed.customerEmail,
+        createdByUserId: creatorUserId,
+        customerName: creator.name,
+        customerEmail: creator.email,
         subject: parsed.subject,
         body: parsed.body,
         status: "new",
@@ -145,9 +158,9 @@ export async function submitTicket(
     await tx.insert(activityEvents).values({
       tenantId: tenant.id,
       ticketId: ticket.id,
-      actorUserId: null,
+      actorUserId: creatorUserId,
       eventType: "ticket.created",
-      details: { source: "public_intake" },
+      details: { source: "agent_portal" },
     });
 
     if (normalizedKey) {
@@ -165,5 +178,3 @@ export async function submitTicket(
     return { ticketId: ticket.id, tenantId: tenant.id, duplicate: false };
   });
 }
-
-export { submitTicket as submitPublicTicket };

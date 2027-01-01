@@ -60,8 +60,6 @@ import { TenantAccessDeniedError } from "@/server/auth/authorization";
 const tenantId = "36a7e5ea-0d87-4eb7-aef3-b2bce33e8a37";
 const validInput = {
   tenantId,
-  customerName: "Ada Lovelace",
-  customerEmail: "ada@example.com",
   subject: "Cannot access my account",
   body: "I am unable to sign in after resetting my password.",
 };
@@ -206,21 +204,28 @@ describe("POST /api/tickets", () => {
 
   it("returns field errors and does not create an invalid ticket", async () => {
     const response = await POST(
-      request({ ...validInput, customerEmail: "invalid" }),
+      request({ ...validInput, subject: "Hi" }),
     );
     const body = await response.json();
 
     expect(response.status).toBe(400);
-    expect(body.fieldErrors.customerEmail).toBeDefined();
+    expect(body.fieldErrors.subject).toBeDefined();
     expect(intakeMocks.submitTicket).not.toHaveBeenCalled();
   });
 
   it("creates valid submissions and forwards an idempotency key", async () => {
     const response = await POST(
-      request(validInput, {
-        "Idempotency-Key": "request-key-1",
-        "x-forwarded-for": "198.51.100.10",
-      }),
+      request(
+        {
+          ...validInput,
+          customerName: "Impersonated user",
+          customerEmail: "impostor@example.com",
+        },
+        {
+          "Idempotency-Key": "request-key-1",
+          "x-forwarded-for": "198.51.100.10",
+        },
+      ),
     );
 
     expect(response.status).toBe(201);
@@ -228,11 +233,16 @@ describe("POST /api/tickets", () => {
       ticketId: "ticket-123",
       tenantId,
       duplicate: false,
-      message: "Your request has been submitted.",
+      message: "Your ticket has been created.",
     });
     expect(intakeMocks.resolveTenantId).toHaveBeenCalledWith(tenantId, undefined);
     expect(intakeMocks.submitTicket).toHaveBeenCalledWith(
-      validInput,
+      {
+        tenantId,
+        subject: validInput.subject,
+        body: validInput.body,
+      },
+      "agent-1",
       "request-key-1",
     );
     expect(intakeMocks.checkRateLimit).toHaveBeenCalledWith(
@@ -241,6 +251,17 @@ describe("POST /api/tickets", () => {
     expect(intakeMocks.checkRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
       intakeMocks.resolveTenantId.mock.invocationCallOrder[0],
     );
+  });
+
+  it("rejects ticket creation for members outside the workspace", async () => {
+    intakeMocks.requireTenantMembership.mockRejectedValueOnce(
+      new TenantAccessDeniedError(),
+    );
+
+    const response = await POST(request(validInput));
+
+    expect(response.status).toBe(403);
+    expect(intakeMocks.submitTicket).not.toHaveBeenCalled();
   });
 
   it("returns 200 for a repeated idempotent submission", async () => {

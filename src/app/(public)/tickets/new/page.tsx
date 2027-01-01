@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { SupportInboxLogo } from "@/components/support-inbox-logo";
-import { PublicTicketForm } from "@/features/tickets/ui/public-ticket-form";
+import { TicketCreationForm } from "@/features/tickets/ui/public-ticket-form";
+import { auth } from "@/server/auth/config";
 
 export const metadata: Metadata = {
-  title: "Submit a request | Support Inbox",
-  description: "Send a support request to your workspace.",
+  title: "Create a ticket | Support Inbox",
+  description: "Create a ticket in your workspace.",
 };
 
 export type PublicTicketPageProps = {
@@ -21,6 +23,11 @@ export type PublicTicketPageProps = {
 export default async function NewTicketPage({
   searchParams,
 }: PublicTicketPageProps = {}) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/login");
+  }
+
   const params = (await searchParams) ?? {};
   const tenantId =
     params.tenantId ??
@@ -52,14 +59,15 @@ export default async function NewTicketPage({
         </header>
 
         <div className="ticket-form-wrap">
-          <p className="ticket-kicker">CONTACT SUPPORT</p>
-          <h1 id="ticket-heading">How can we help?</h1>
+          <p className="ticket-kicker">NEW TICKET</p>
+          <h1 id="ticket-heading">Create a ticket</h1>
           <p className="ticket-intro">
-            Tell us what is happening and our team will get back to you.
+            Describe the issue. Your workspace profile will be associated
+            automatically.
           </p>
 
           {tenantId || tenantSlug ? (
-            <PublicTicketForm
+            <TicketCreationForm
               tenantId={tenantId}
               tenantSlug={tenantSlug}
               idempotencyKey={randomUUID()}

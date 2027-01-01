@@ -1,17 +1,7 @@
 import { z } from "zod";
 
-export const publicTicketInputSchema = z.object({
+export const ticketCreationInputSchema = z.strictObject({
   tenantId: z.string().uuid("A valid tenant identifier is required."),
-  customerName: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters.")
-    .max(100, "Name must be 100 characters or fewer."),
-  customerEmail: z
-    .string()
-    .trim()
-    .email("Enter a valid email address.")
-    .max(254, "Email must be 254 characters or fewer."),
   subject: z
     .string()
     .trim()
@@ -70,9 +60,9 @@ export const ticketReplyRetrySchema = z.strictObject({
   replyId: z.string().uuid(),
 });
 
-export const submitTicketInputSchema = publicTicketInputSchema;
-export const ticketSubmissionSchema = publicTicketInputSchema;
-export const ticketIntakeSchema = publicTicketInputSchema;
+export const submitTicketInputSchema = ticketCreationInputSchema;
+export const ticketSubmissionSchema = ticketCreationInputSchema;
+export const ticketIntakeSchema = ticketCreationInputSchema;
 
-export type PublicTicketInput = z.infer<typeof publicTicketInputSchema>;
-export type SubmitTicketInput = PublicTicketInput;
+export type TicketCreationInput = z.infer<typeof ticketCreationInputSchema>;
+export type SubmitTicketInput = TicketCreationInput;

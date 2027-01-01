@@ -9,8 +9,13 @@ import {
 } from "@/features/tickets/application/submit-ticket";
 import {
   publicTicketIdempotencyKeySchema,
-  publicTicketInputSchema,
+  ticketCreationInputSchema,
 } from "@/features/tickets/schemas";
+import {
+  AuthenticationRequiredError,
+  requireTenantMembership,
+  TenantAccessDeniedError,
+} from "@/server/auth/authorization";
 import { checkRateLimit, getClientIp } from "@/server/rate-limit/rate-limit";
 
 export type TicketSubmissionState =
@@ -18,7 +23,7 @@ export type TicketSubmissionState =
   | { status: "error"; message: string; fieldErrors?: string[] }
   | { status: "success"; ticketId: string; message: string };
 
-export async function submitPublicTicketAction(
+export async function submitTicketAction(
   _previousState: TicketSubmissionState,
   formData: FormData,
 ): Promise<TicketSubmissionState> {
@@ -42,11 +47,10 @@ export async function submitPublicTicketAction(
       tenantId || fallbackTenantId,
       tenantSlug || undefined,
     );
+    const principal = await requireTenantMembership(resolvedTenantId);
 
-    const parsed = publicTicketInputSchema.safeParse({
+    const parsed = ticketCreationInputSchema.safeParse({
       tenantId: resolvedTenantId,
-      customerName: formData.get("customerName"),
-      customerEmail: formData.get("customerEmail"),
       subject: formData.get("subject"),
       body: formData.get("body"),
     });
@@ -74,16 +78,29 @@ export async function submitPublicTicketAction(
     const idempotencyKey = parsedIdempotencyKey?.success
       ? parsedIdempotencyKey.data
       : undefined;
-    const result = await submitTicket(parsed.data, idempotencyKey);
+    const result = await submitTicket(
+      parsed.data,
+      principal.userId,
+      idempotencyKey,
+    );
 
     return {
       status: "success",
       ticketId: result.ticketId,
-      message: "Your request has been submitted.",
+      message: "Your ticket has been created.",
     };
   } catch (error) {
     if (error instanceof TenantNotFoundError) {
       return { status: "error", message: error.message };
+    }
+    if (error instanceof AuthenticationRequiredError) {
+      return { status: "error", message: "Sign in to create a ticket." };
+    }
+    if (error instanceof TenantAccessDeniedError) {
+      return {
+        status: "error",
+        message: "You do not have access to this workspace.",
+      };
     }
     throw error;
   }
